@@ -49,7 +49,7 @@ class IouTracker(
         var emitted = false
 
         fun observe(d: Detection, side: Side, t: Long) {
-            box = d.box; last = t; hits++; score = 0.7f * score + 0.3f * d.score
+            box = d.box; last = t; score = if (hits == 0) d.score else 0.7f * score + 0.3f * d.score; hits++
             labels.addLast(d.label); if (labels.size > 8) labels.removeFirst()
             sides.addLast(side); if (sides.size > 8) sides.removeFirst()
         }
@@ -62,6 +62,15 @@ class IouTracker(
     private var nextId = 1
 
     fun reset() { tracks.clear() }
+
+    /** Live tracks without a new detection pass (frames where the detector is skipped). */
+    fun current(t: Long, grid: ArenaGrid, cardOf: (String) -> CardId?): List<Entity> {
+        tracks.removeAll { t - it.last > maxAgeMs }
+        return tracks.map { tr ->
+            val label = tr.label()
+            Entity(tr.id, label, cardOf(label), tr.side(), grid.toTile(tr.box.cx, tr.box.b), tr.box, tr.born, tr.last, tr.score)
+        }
+    }
 
     /**
      * @param instant labels that confirm on the first hit (spell effects are short-lived).

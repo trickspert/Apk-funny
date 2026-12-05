@@ -113,3 +113,18 @@ class VisionTests {
         assertTrue(out.elixir.elixirConfidence >= 0.6f)
     }
 }
+
+class DemoScenarioTest {
+    @Test fun `demo match produces a Knight defend suggestion against the scripted Mega Knight`() {
+        val demo = dev.royaladvisor.core.replay.DemoScenario()
+        val core = AdvisorCore(Fx.catalog, Fx.meta, VisionEngine(demo.calibration, Fx.catalog, demo.detector), { Fx.samples }, detectorAvailable = true)
+        val outs = (0 until 120).map { i -> core.process(demo.frame(i * 100L)) }
+        assertTrue(outs.take(55).all { it.suggestion == null || it.suggestion!!.card.key != "knight" })
+        val sug = outs.drop(62).mapNotNull { it.suggestion }.firstOrNull()
+        assertTrue(sug != null, "no suggestion; last mode=${outs.last().mode} deck=${outs.last().deck.deck?.id} ents=${outs.last().frame.entities}")
+        assertEquals("knight", sug!!.card.key)
+        assertEquals(dev.royaladvisor.core.model.Tile(8, 9), sug.tile)
+        assertEquals("sample_logbait", outs.last().deck.deck?.id)
+        assertTrue(outs.last().opponent.seenCards.any { it.key == "mega_knight" })
+    }
+}

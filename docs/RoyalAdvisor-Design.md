@@ -10,6 +10,8 @@ Read-only, suggestion-only screen overlay for Clash Royale. **Replay/training to
 | Platform | Android 10+ (minSdk 29), targetSdk 34, Kotlin 1.9, AGP 8.x |
 | Network | None. No `INTERNET` permission in the manifest. |
 
+> **Implementation status.** The design below is implemented in this repository: `core/` holds the pure-Kotlin engines (JVM tests) and `app/` the Android app. The planned `vision-android` and `data` modules were folded into `app/` packages (`app/vision`, `app/data`) to keep the build small. See `README.md` for build and usage steps.
+
 > **Status of values in this document.** Game constants (elixir regen, phase timings, card costs, arena grid, UI layout fractions) are written from general game knowledge and are **not measured in this session**. All of them live in one file, `GameConstants.kt` / `layout_profiles.json`, each tagged `source = "unverified"` until you calibrate them against a replay (§10.4). Benchmark numbers (latency, APK size) are estimates and are labelled as such.
 
 ---
@@ -1037,8 +1039,8 @@ class OpponentDeckInferencer(
 
 Clash Royale's hand is a queue. The card you play goes to the back, behind the 4 cards waiting. A card the opponent played at index *k* in `playLog` is back in their hand after **4 more plays** (`k + 4`). The engine exposes:
 
-* `cycleEstimate().inHandNow`: cards played ≥ 4 plays ago that haven't been played since. These are definitely back in rotation once 8 distinct cards have been seen.
-* `cycleEstimate().outOfHand`: the last 3 cards played. These are **not** in hand right now (high-value info: "Fireball is out of cycle, their last 3 plays were Fireball, Log, Skeletons").
+* `cycle.outOfHand`: the **last 4** cards played. The waiting queue holds exactly these 4, so they are **not** in hand right now, and the oldest of them is their next card. (Corrected during implementation: an earlier draft said "last 3".)
+* `cycle.inHand`: once all 8 cards have been seen, hand = deck − last 4 plays.
 
 A missed play shifts the estimate. When `detectionMissRate` is high, report it as "likely".
 

@@ -83,6 +83,8 @@ class VisionEngine(
                 cardOf = catalog::cardForLabel,
                 instant = { l -> catalog.cardForLabel(l)?.let(catalog::isSpell) == true },
             )
+        } else if (detector.available) {
+            tracker.current(t, grid, catalog::cardForLabel) to emptyList()
         } else emptyList<dev.royaladvisor.core.model.Entity>() to emptyList()
 
         return FrameState(t, ScreenKind.MATCH, handConf, next, ocr, bar, timer, towers, entities, spawns, f.width, f.height)
