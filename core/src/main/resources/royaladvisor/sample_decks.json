@@ -1,0 +1,437 @@
+{
+ "decks": [
+  {
+   "id": "sample_hog26",
+   "name": "Hog 2.6 (sample)",
+   "cards": [
+    "hog_rider",
+    "musketeer",
+    "ice_golem",
+    "cannon",
+    "fireball",
+    "the_log",
+    "skeletons",
+    "ice_spirit"
+   ],
+   "notes": "Sample deck. Tiles are unverified starting points: tune in replay.",
+   "context": {
+    "counters": {
+     "hog_rider": [
+      {
+       "card": "cannon",
+       "tile": {
+        "x": 8,
+        "y": 11
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 3,
+       "reason": "Cannon center pulls Hog, +1.",
+       "priority": 0
+      }
+     ],
+     "giant": [
+      {
+       "card": "cannon",
+       "tile": {
+        "x": 8,
+        "y": 11
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 3,
+       "reason": "Cannon pull, Musk behind.",
+       "priority": 0
+      },
+      {
+       "card": "skeletons",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 1,
+       "reason": "Skellies on Giant for DPS.",
+       "priority": 1
+      }
+     ],
+     "goblin_barrel": [
+      {
+       "card": "the_log",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 2,
+       "reason": "Log the barrel, +1.",
+       "priority": 0
+      }
+     ],
+     "minion_horde": [
+      {
+       "card": "fireball",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 4,
+       "reason": "Fireball horde, +1.",
+       "priority": 0
+      }
+     ],
+     "mega_knight": [
+      {
+       "card": "cannon",
+       "tile": {
+        "x": 8,
+        "y": 9
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 3,
+       "reason": "MK: Cannon center pull, 3 elixir.",
+       "priority": 0
+      },
+      {
+       "card": "skeletons",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "IN_FRONT",
+       "elixirThreshold": 1,
+       "reason": "Skellies distract MK.",
+       "priority": 1
+      }
+     ],
+     "balloon": [
+      {
+       "card": "musketeer",
+       "tile": {
+        "x": 8,
+        "y": 7
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 4,
+       "reason": "Musk behind tower vs Loon.",
+       "priority": 0
+      }
+     ],
+     "goblin_gang": [
+      {
+       "card": "the_log",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 2,
+       "reason": "Log the gang, +1.",
+       "priority": 0
+      }
+     ],
+     "skeleton_army": [
+      {
+       "card": "the_log",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 2,
+       "reason": "Log the army, +1.",
+       "priority": 0
+      }
+     ]
+    },
+    "winCondition": {
+     "type": "bridge_pressure",
+     "card": "hog_rider",
+     "cycleCards": [
+      "ice_spirit",
+      "skeletons",
+      "the_log",
+      "ice_golem"
+     ],
+     "pushTiming": "Hog + Ice Spirit when opponent elixir is low or after a positive defense"
+    },
+    "hardCounters": [
+     "pekka",
+     "mini_pekka",
+     "tornado",
+     "tombstone",
+     "inferno_tower"
+    ],
+    "weakTo": [
+     "BEATDOWN"
+    ],
+    "matchupWeights": {
+     "CYCLE": 1.0,
+     "BEATDOWN": 0.8,
+     "BAIT": 1.1,
+     "CONTROL": 1.0,
+     "BRIDGE_SPAM": 0.9,
+     "SIEGE": 1.0
+    }
+   }
+  },
+  {
+   "id": "sample_logbait",
+   "name": "Log Bait (sample)",
+   "cards": [
+    "goblin_barrel",
+    "princess",
+    "goblin_gang",
+    "knight",
+    "inferno_tower",
+    "rocket",
+    "the_log",
+    "ice_spirit"
+   ],
+   "notes": "Sample deck. Worked example: Mega Knight vs Knight 4-tile pull.",
+   "context": {
+    "counters": {
+     "mega_knight": [
+      {
+       "card": "knight",
+       "tile": {
+        "x": 8,
+        "y": 9
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 3,
+       "reason": "MK push, Knight 4-tile pull, 3 elixir.",
+       "priority": 1
+      },
+      {
+       "card": "inferno_tower",
+       "tile": {
+        "x": 8,
+        "y": 10
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 5,
+       "reason": "Inferno center melts MK, +2.",
+       "priority": 2
+      }
+     ],
+     "golem": [
+      {
+       "card": "inferno_tower",
+       "tile": {
+        "x": 8,
+        "y": 10
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 5,
+       "reason": "Inferno on Golem, +3.",
+       "priority": 0
+      }
+     ],
+     "hog_rider": [
+      {
+       "card": "inferno_tower",
+       "tile": {
+        "x": 8,
+        "y": 10
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 5,
+       "reason": "Inferno pulls Hog.",
+       "priority": 0
+      },
+      {
+       "card": "knight",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "IN_FRONT",
+       "elixirThreshold": 3,
+       "reason": "Knight tanks Hog with tower.",
+       "priority": 1
+      }
+     ],
+     "giant": [
+      {
+       "card": "inferno_tower",
+       "tile": {
+        "x": 8,
+        "y": 10
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 5,
+       "reason": "Inferno on Giant, even+.",
+       "priority": 0
+      }
+     ],
+     "minions": [
+      {
+       "card": "princess",
+       "tile": {
+        "x": 8,
+        "y": 4
+       },
+       "lane": "FIXED",
+       "elixirThreshold": 3,
+       "reason": "Princess behind king.",
+       "priority": 0
+      }
+     ],
+     "goblin_barrel": [
+      {
+       "card": "the_log",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 2,
+       "reason": "Log the barrel, +1.",
+       "priority": 0
+      }
+     ]
+    },
+    "winCondition": {
+     "type": "spell_bait",
+     "card": "goblin_barrel",
+     "cycleCards": [
+      "ice_spirit",
+      "the_log",
+      "knight"
+     ],
+     "pushTiming": "Barrel after their small spell is out of cycle"
+    },
+    "hardCounters": [
+     "the_log",
+     "barbarian_barrel",
+     "valkyrie",
+     "bowler",
+     "zap",
+     "arrows"
+    ],
+    "weakTo": [
+     "CONTROL"
+    ],
+    "matchupWeights": {
+     "BEATDOWN": 1.1,
+     "CYCLE": 0.95,
+     "BAIT": 1.0,
+     "CONTROL": 0.85,
+     "BRIDGE_SPAM": 1.0,
+     "SIEGE": 1.0
+    }
+   }
+  },
+  {
+   "id": "sample_golem",
+   "name": "Golem Beatdown (sample)",
+   "cards": [
+    "golem",
+    "night_witch",
+    "baby_dragon",
+    "lumberjack",
+    "tornado",
+    "lightning",
+    "mega_minion",
+    "barbarian_barrel"
+   ],
+   "notes": "Sample deck.",
+   "context": {
+    "counters": {
+     "hog_rider": [
+      {
+       "card": "tornado",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 3,
+       "reason": "Tornado Hog to King tower.",
+       "priority": 0
+      }
+     ],
+     "goblin_gang": [
+      {
+       "card": "barbarian_barrel",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 2,
+       "reason": "BBarrel gang, +1.",
+       "priority": 0
+      }
+     ],
+     "goblin_barrel": [
+      {
+       "card": "barbarian_barrel",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "ON_THREAT",
+       "elixirThreshold": 2,
+       "reason": "BBarrel the barrel, +1.",
+       "priority": 0
+      }
+     ],
+     "minion_horde": [
+      {
+       "card": "baby_dragon",
+       "tile": {
+        "x": 8,
+        "y": 8
+       },
+       "lane": "MIRROR_TO_THREAT",
+       "elixirThreshold": 4,
+       "reason": "Baby D center vs horde, +1.",
+       "priority": 0
+      }
+     ],
+     "balloon": [
+      {
+       "card": "mega_minion",
+       "tile": {
+        "x": -1,
+        "y": -1
+       },
+       "lane": "IN_FRONT",
+       "elixirThreshold": 3,
+       "reason": "Mega Minion on Loon.",
+       "priority": 0
+      }
+     ]
+    },
+    "winCondition": {
+     "type": "beatdown",
+     "card": "golem",
+     "cycleCards": [
+      "barbarian_barrel",
+      "mega_minion",
+      "tornado"
+     ],
+     "pushTiming": "Golem in back at 10 elixir or in double elixir"
+    },
+    "hardCounters": [
+     "inferno_tower",
+     "inferno_dragon",
+     "pekka"
+    ],
+    "weakTo": [
+     "CYCLE",
+     "BRIDGE_SPAM"
+    ],
+    "matchupWeights": {
+     "BEATDOWN": 1.0,
+     "CYCLE": 0.8,
+     "BAIT": 1.15,
+     "CONTROL": 1.1,
+     "BRIDGE_SPAM": 0.85,
+     "SIEGE": 1.1
+    }
+   }
+  }
+ ]
+}

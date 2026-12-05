@@ -1,0 +1,581 @@
+{
+ "version": 1,
+ "source": "curated sample (20 decks); popularity values are placeholders: replace with your own data",
+ "decks": [
+  {
+   "id": "hog_26",
+   "name": "Hog 2.6 Cycle",
+   "cards": [
+    "hog_rider",
+    "musketeer",
+    "ice_golem",
+    "cannon",
+    "fireball",
+    "the_log",
+    "skeletons",
+    "ice_spirit"
+   ],
+   "archetype": "CYCLE",
+   "winCondition": "hog_rider",
+   "keyCards": [
+    "hog_rider",
+    "cannon",
+    "ice_golem"
+   ],
+   "hardCounters": [
+    "pekka",
+    "mini_pekka",
+    "tornado",
+    "tombstone"
+   ],
+   "weakTo": [
+    "BEATDOWN"
+   ],
+   "popularity": 0.06
+  },
+  {
+   "id": "log_bait",
+   "name": "Log Bait",
+   "cards": [
+    "goblin_barrel",
+    "princess",
+    "goblin_gang",
+    "knight",
+    "inferno_tower",
+    "rocket",
+    "the_log",
+    "ice_spirit"
+   ],
+   "archetype": "BAIT",
+   "winCondition": "goblin_barrel",
+   "keyCards": [
+    "goblin_barrel",
+    "princess",
+    "rocket"
+   ],
+   "hardCounters": [
+    "the_log",
+    "barbarian_barrel",
+    "valkyrie",
+    "bowler"
+   ],
+   "weakTo": [
+    "CONTROL"
+   ],
+   "popularity": 0.05
+  },
+  {
+   "id": "golem_nw",
+   "name": "Golem Night Witch",
+   "cards": [
+    "golem",
+    "night_witch",
+    "baby_dragon",
+    "lumberjack",
+    "tornado",
+    "lightning",
+    "mega_minion",
+    "barbarian_barrel"
+   ],
+   "archetype": "BEATDOWN",
+   "winCondition": "golem",
+   "keyCards": [
+    "golem",
+    "night_witch",
+    "lightning"
+   ],
+   "hardCounters": [
+    "inferno_tower",
+    "inferno_dragon",
+    "pekka"
+   ],
+   "weakTo": [
+    "CYCLE",
+    "BRIDGE_SPAM"
+   ],
+   "popularity": 0.03
+  },
+  {
+   "id": "xbow_29",
+   "name": "X-Bow 2.9",
+   "cards": [
+    "x_bow",
+    "tesla",
+    "archers",
+    "ice_golem",
+    "ice_spirit",
+    "skeletons",
+    "fireball",
+    "the_log"
+   ],
+   "archetype": "SIEGE",
+   "winCondition": "x_bow",
+   "keyCards": [
+    "x_bow",
+    "tesla"
+   ],
+   "hardCounters": [
+    "royal_giant",
+    "earthquake",
+    "rocket"
+   ],
+   "weakTo": [
+    "BEATDOWN"
+   ],
+   "popularity": 0.02
+  },
+  {
+   "id": "lavaloon",
+   "name": "LavaLoon",
+   "cards": [
+    "lava_hound",
+    "balloon",
+    "mega_minion",
+    "minions",
+    "skeleton_dragons",
+    "tombstone",
+    "arrows",
+    "fireball"
+   ],
+   "archetype": "BEATDOWN",
+   "winCondition": "lava_hound",
+   "keyCards": [
+    "lava_hound",
+    "balloon"
+   ],
+   "hardCounters": [
+    "musketeer",
+    "executioner",
+    "electro_wizard"
+   ],
+   "weakTo": [
+    "CONTROL"
+   ],
+   "popularity": 0.025
+  },
+  {
+   "id": "miner_poison",
+   "name": "Miner Poison Control",
+   "cards": [
+    "miner",
+    "poison",
+    "the_log",
+    "inferno_tower",
+    "knight",
+    "bats",
+    "spear_goblins",
+    "skeletons"
+   ],
+   "archetype": "CONTROL",
+   "winCondition": "miner",
+   "keyCards": [
+    "miner",
+    "poison",
+    "inferno_tower"
+   ],
+   "hardCounters": [
+    "royal_giant",
+    "golem"
+   ],
+   "weakTo": [
+    "BEATDOWN"
+   ],
+   "popularity": 0.03
+  },
+  {
+   "id": "rg_fisherman",
+   "name": "Royal Giant Fisherman",
+   "cards": [
+    "royal_giant",
+    "fisherman",
+    "hunter",
+    "electro_spirit",
+    "lightning",
+    "the_log",
+    "royal_ghost",
+    "phoenix"
+   ],
+   "archetype": "BEATDOWN",
+   "winCondition": "royal_giant",
+   "keyCards": [
+    "royal_giant",
+    "fisherman"
+   ],
+   "hardCounters": [
+    "inferno_tower",
+    "mini_pekka"
+   ],
+   "weakTo": [
+    "SIEGE"
+   ],
+   "popularity": 0.035
+  },
+  {
+   "id": "pekka_bs",
+   "name": "PEKKA Bridge Spam",
+   "cards": [
+    "pekka",
+    "battle_ram",
+    "bandit",
+    "royal_ghost",
+    "electro_wizard",
+    "magic_archer",
+    "poison",
+    "zap"
+   ],
+   "archetype": "BRIDGE_SPAM",
+   "winCondition": "battle_ram",
+   "keyCards": [
+    "pekka",
+    "battle_ram",
+    "bandit"
+   ],
+   "hardCounters": [
+    "x_bow",
+    "golem"
+   ],
+   "weakTo": [
+    "SIEGE"
+   ],
+   "popularity": 0.04
+  },
+  {
+   "id": "mk_miner",
+   "name": "Mega Knight Miner Bait",
+   "cards": [
+    "mega_knight",
+    "miner",
+    "wall_breakers",
+    "bats",
+    "spear_goblins",
+    "skeleton_barrel",
+    "zap",
+    "fireball"
+   ],
+   "archetype": "BAIT",
+   "winCondition": "miner",
+   "keyCards": [
+    "mega_knight",
+    "miner"
+   ],
+   "hardCounters": [
+    "pekka",
+    "mini_pekka",
+    "inferno_tower"
+   ],
+   "weakTo": [
+    "CONTROL"
+   ],
+   "popularity": 0.04
+  },
+  {
+   "id": "gy_freeze",
+   "name": "Graveyard Freeze",
+   "cards": [
+    "graveyard",
+    "freeze",
+    "ice_wizard",
+    "baby_dragon",
+    "tombstone",
+    "poison",
+    "knight",
+    "barbarian_barrel"
+   ],
+   "archetype": "CONTROL",
+   "winCondition": "graveyard",
+   "keyCards": [
+    "graveyard",
+    "freeze"
+   ],
+   "hardCounters": [
+    "valkyrie",
+    "poison",
+    "arrows"
+   ],
+   "weakTo": [
+    "CYCLE"
+   ],
+   "popularity": 0.02
+  },
+  {
+   "id": "splashyard",
+   "name": "Splashyard",
+   "cards": [
+    "graveyard",
+    "poison",
+    "ice_wizard",
+    "baby_dragon",
+    "bowler",
+    "tornado",
+    "knight",
+    "barbarian_barrel"
+   ],
+   "archetype": "CONTROL",
+   "winCondition": "graveyard",
+   "keyCards": [
+    "graveyard",
+    "bowler"
+   ],
+   "hardCounters": [
+    "valkyrie",
+    "arrows"
+   ],
+   "weakTo": [
+    "CYCLE"
+   ],
+   "popularity": 0.02
+  },
+  {
+   "id": "giant_dp",
+   "name": "Giant Double Prince",
+   "cards": [
+    "giant",
+    "prince",
+    "dark_prince",
+    "mega_minion",
+    "electro_wizard",
+    "minions",
+    "zap",
+    "fireball"
+   ],
+   "archetype": "BEATDOWN",
+   "winCondition": "giant",
+   "keyCards": [
+    "giant",
+    "prince"
+   ],
+   "hardCounters": [
+    "inferno_tower",
+    "pekka"
+   ],
+   "weakTo": [
+    "CYCLE"
+   ],
+   "popularity": 0.015
+  },
+  {
+   "id": "three_m",
+   "name": "Three Musketeers",
+   "cards": [
+    "three_musketeers",
+    "battle_ram",
+    "elixir_collector",
+    "ice_golem",
+    "minion_horde",
+    "bandit",
+    "royal_ghost",
+    "zap"
+   ],
+   "archetype": "BEATDOWN",
+   "winCondition": "three_musketeers",
+   "keyCards": [
+    "three_musketeers",
+    "elixir_collector"
+   ],
+   "hardCounters": [
+    "fireball",
+    "lightning"
+   ],
+   "weakTo": [
+    "BRIDGE_SPAM"
+   ],
+   "popularity": 0.01
+  },
+  {
+   "id": "gg_sparky",
+   "name": "Goblin Giant Sparky",
+   "cards": [
+    "goblin_giant",
+    "sparky",
+    "rage",
+    "zap",
+    "mega_minion",
+    "electro_wizard",
+    "dark_prince",
+    "heal_spirit"
+   ],
+   "archetype": "BEATDOWN",
+   "winCondition": "goblin_giant",
+   "keyCards": [
+    "goblin_giant",
+    "sparky"
+   ],
+   "hardCounters": [
+    "electro_wizard",
+    "zap",
+    "inferno_tower"
+   ],
+   "weakTo": [
+    "CYCLE"
+   ],
+   "popularity": 0.015
+  },
+  {
+   "id": "fireball_rh",
+   "name": "Fireball Recruits Hogs",
+   "cards": [
+    "royal_hogs",
+    "royal_recruits",
+    "flying_machine",
+    "zappies",
+    "barbarian_barrel",
+    "goblin_cage",
+    "arrows",
+    "fireball"
+   ],
+   "archetype": "BRIDGE_SPAM",
+   "winCondition": "royal_hogs",
+   "keyCards": [
+    "royal_hogs",
+    "royal_recruits"
+   ],
+   "hardCounters": [
+    "bowler",
+    "valkyrie"
+   ],
+   "weakTo": [
+    "BEATDOWN"
+   ],
+   "popularity": 0.02
+  },
+  {
+   "id": "egiant",
+   "name": "E-Giant Tornado",
+   "cards": [
+    "electro_giant",
+    "tornado",
+    "lightning",
+    "bowler",
+    "dark_prince",
+    "golden_knight",
+    "barbarian_barrel",
+    "mega_minion"
+   ],
+   "archetype": "BEATDOWN",
+   "winCondition": "electro_giant",
+   "keyCards": [
+    "electro_giant",
+    "tornado"
+   ],
+   "hardCounters": [
+    "pekka",
+    "inferno_tower"
+   ],
+   "weakTo": [
+    "CYCLE"
+   ],
+   "popularity": 0.02
+  },
+  {
+   "id": "mortar_bait",
+   "name": "Mortar Bait",
+   "cards": [
+    "mortar",
+    "goblin_gang",
+    "skeleton_barrel",
+    "spear_goblins",
+    "princess",
+    "the_log",
+    "rocket",
+    "cannon_cart"
+   ],
+   "archetype": "SIEGE",
+   "winCondition": "mortar",
+   "keyCards": [
+    "mortar",
+    "rocket"
+   ],
+   "hardCounters": [
+    "royal_giant",
+    "pekka"
+   ],
+   "weakTo": [
+    "BEATDOWN"
+   ],
+   "popularity": 0.01
+  },
+  {
+   "id": "ebarbs_bridge",
+   "name": "Elite Barbarians Rage",
+   "cards": [
+    "elite_barbarians",
+    "rage",
+    "royal_ghost",
+    "bandit",
+    "electro_wizard",
+    "zap",
+    "goblin_cage",
+    "the_log"
+   ],
+   "archetype": "BRIDGE_SPAM",
+   "winCondition": "elite_barbarians",
+   "keyCards": [
+    "elite_barbarians"
+   ],
+   "hardCounters": [
+    "valkyrie",
+    "skeleton_army"
+   ],
+   "weakTo": [
+    "CONTROL"
+   ],
+   "popularity": 0.01
+  },
+  {
+   "id": "drill_cycle",
+   "name": "Goblin Drill Cycle",
+   "cards": [
+    "goblin_drill",
+    "wall_breakers",
+    "knight",
+    "bomb_tower",
+    "fireball",
+    "the_log",
+    "skeletons",
+    "fire_spirit"
+   ],
+   "archetype": "CYCLE",
+   "winCondition": "goblin_drill",
+   "keyCards": [
+    "goblin_drill",
+    "wall_breakers"
+   ],
+   "hardCounters": [
+    "tornado",
+    "bowler"
+   ],
+   "weakTo": [
+    "BEATDOWN"
+   ],
+   "popularity": 0.02
+  },
+  {
+   "id": "ram_rider_bs",
+   "name": "Ram Rider Bridge Spam",
+   "cards": [
+    "ram_rider",
+    "bandit",
+    "dart_goblin",
+    "electro_wizard",
+    "royal_ghost",
+    "zap",
+    "the_log",
+    "pekka"
+   ],
+   "archetype": "BRIDGE_SPAM",
+   "winCondition": "ram_rider",
+   "keyCards": [
+    "ram_rider",
+    "bandit"
+   ],
+   "hardCounters": [
+    "x_bow",
+    "mortar"
+   ],
+   "weakTo": [
+    "SIEGE"
+   ],
+   "popularity": 0.015
+  }
+ ]
+}
