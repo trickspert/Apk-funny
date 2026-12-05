@@ -20,8 +20,8 @@ You need JDK 17+ and an Android SDK with platform 34 and build-tools 34.0.0.
 
 ```bash
 echo "sdk.dir=$ANDROID_HOME" > local.properties
-./gradlew :core:test                 # 29 JVM tests
-./gradlew :app:testDebugUnitTest     # 5 Robolectric smoke tests
+./gradlew :core:test                 # 39 JVM tests
+./gradlew :app:testDebugUnitTest     # 6 Robolectric smoke tests
 ./gradlew :app:assembleDebug         # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:bundleRelease         # .aab; set RA_KEYSTORE, RA_KEYSTORE_PW, RA_KEY_ALIAS, RA_KEY_PW to sign
 ./scripts/verify-apk.sh
@@ -46,7 +46,7 @@ It never taps or plays a card: what you do with a hint is up to you.
 3. **Calibrate.** *Calibrate on a recording*, then for each ROI drag boxes for the arena, the 4 hand slots, the next card, the elixir bar and digit, the timer and the 6 tower bars. *Capture hand* assigns the visible cards (do this on 2–3 frames so all 8 cards get captured). *Learn colours* reads the elixir and bar hues. Tap *Save*.
 4. **Decks.** Three sample decks are seeded on first run. Add your own (8 cards, win condition, counters as JSON).
 5. **Replay.** *Open recording* plays the video with the overlay drawn in-app: elixir bar and regen, opponent panel, and the suggestion ghost, arrow and reason. You can pause, step, change speed and force the deck.
-6. **Detector (optional).** Unit and spell detection needs a model you train on your own replays (docs §10.5). Import `model.tflite` (YOLOv8-style output `[1, 4+C, N]`, float32 outputs) and then `labels.txt` (one card key per line, e.g. `hog_rider`). Without a model, hand, elixir and timer still work, but opponent cards and defend suggestions don't.
+6. **Detector (optional).** Unit and spell detection needs a model you train on your own replays (docs §10.5). Import `model.tflite` (YOLOv8-style output `[1, 4+C, N]`, float32 outputs) and then `labels.txt` (one card key per line, e.g. `hog_rider`). Without a model, live mode falls back to health-bar unit detection (see above); spells stay undetected.
 
 Digit OCR needs no setup. It labels itself from the elixir bar during the first seconds of a match.
 
