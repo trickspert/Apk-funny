@@ -28,7 +28,9 @@ data class LayoutProfile(
 
     companion object {
         val DEFAULT = LayoutProfile(
-            arena = FRect(0.000f, 0.060f, 1.000f, 0.740f),
+            // Arena crop measured by the KataCR dataset author on a 2.16 h/w phone (split_bbox_params part2_2.16);
+            // the built-in detector was trained on exactly this crop.
+            arena = FRect(0.021f, 0.073f, 0.960f, 0.700f),
             handSlots = listOf(
                 FRect(0.225f, 0.840f, 0.170f, 0.120f),
                 FRect(0.410f, 0.840f, 0.170f, 0.120f),

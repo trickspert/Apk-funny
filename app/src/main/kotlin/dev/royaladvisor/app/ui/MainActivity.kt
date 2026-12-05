@@ -82,7 +82,7 @@ class MainActivity : AppCompatActivity() {
             text("Setup", 17f, bold = true)
             button("Decks") { startActivity(Intent(this@MainActivity, DeckListActivity::class.java)) }
             button("Import detector model (.tflite, then labels.txt)") { pickModel.launch(arrayOf("*/*")) }
-            button("Remove detector model") { app.models.remove(); refresh() }
+            button("Remove imported model (use built-in)") { app.models.remove(); refresh() }
             button("Reset calibration") {
                 AlertDialog.Builder(this@MainActivity).setMessage("Delete layout, hand templates and learned digits?")
                     .setPositiveButton("Reset") { _, _ -> app.calibration.reset(); refresh() }.setNegativeButton("Cancel", null).show()
@@ -111,7 +111,7 @@ class MainActivity : AppCompatActivity() {
         status.text = buildString {
             appendLine("• Decks: ${app.decks.snapshot().size}")
             appendLine("• Calibration: ${cal.layout.source}, ${cal.handTemplates.size} hand templates, ${cal.digitTemplates.count { it.samples >= 3 }}/10 digits learned")
-            appendLine("• Detector: ${if (app.models.installed) "imported" else "none (unit/spell detection off)"}")
+            appendLine("• Detector: ${app.models.description}")
             appendLine("• Notifications: ${if (notifOk) "allowed" else "denied"}")
             appendLine("• Overlay permission: ${if (Settings.canDrawOverlays(this@MainActivity)) "granted" else "not granted (live only)"}")
             append("• Live opt-in: ${if (app.settings.liveOptIn) "yes" else "no"} · ${LiveBus.status.value}")

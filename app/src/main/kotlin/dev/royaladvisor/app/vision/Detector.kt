@@ -25,34 +25,70 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The detector is not bundled: no trained model exists for this game. The user trains one on their own
- * replays (docs §10.5) and imports `model.tflite` + `labels.txt` here.
+ * Detector source, in priority order:
+ *  1. a model the user imported (`filesDir/model/model.tflite` + `labels.txt`);
+ *  2. the built-in model shipped in assets (`assets/detector/`), trained with tools/detector on the public
+ *     Clash-Royale-Detection-Dataset; absent when the APK was built without it.
+ * Labels are catalog card keys; the side (mine / enemy) comes from the health-bar colour, not the model.
  */
 class ModelStore(private val ctx: Context) {
     private val dir = File(ctx.filesDir, "model").apply { mkdirs() }
     val modelFile = File(dir, "model.tflite")
     val labelsFile = File(dir, "labels.txt")
+    private val bundledDir = File(ctx.filesDir, "model-bundled")
 
+    /** A user-imported model is present. */
     val installed get() = modelFile.exists() && labelsFile.exists()
+
+    /** The APK carries a built-in model. */
+    val bundled: Boolean by lazy { runCatching { ctx.assets.list(ASSET_DIR)?.toSet()?.containsAll(listOf("model.tflite", "labels.txt")) == true }.getOrDefault(false) }
+
+    val description get() = when {
+        installed -> "imported model"
+        bundled -> "built-in model"
+        else -> "none (health-bar fallback in live mode)"
+    }
 
     fun import(uri: Uri, target: File) {
         ctx.contentResolver.openInputStream(uri)!!.use { input -> target.outputStream().use { input.copyTo(it) } }
     }
 
+    /** Removes the imported model; the built-in one (if any) takes over again. */
     fun remove() { modelFile.delete(); labelsFile.delete() }
 
-    /** Returns NoDetector when nothing is installed or the model fails validation. */
+    /** Copies the asset model to a file once per app version (the interpreter memory-maps a file). */
+    private fun bundledFiles(): Pair<File, File>? {
+        if (!bundled) return null
+        val stamp = File(bundledDir, "version")
+        val ver = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode.toString() }.getOrDefault("0")
+        val m = File(bundledDir, "model.tflite"); val l = File(bundledDir, "labels.txt")
+        if (!m.exists() || !l.exists() || !stamp.exists() || stamp.readText() != ver) {
+            bundledDir.mkdirs()
+            for ((name, f) in listOf("model.tflite" to m, "labels.txt" to l))
+                ctx.assets.open("$ASSET_DIR/$name").use { i -> f.outputStream().use { i.copyTo(it) } }
+            stamp.writeText(ver)
+        }
+        return m to l
+    }
+
+    /** Returns NoDetector when no model is available or it fails validation. */
     fun loadDetector(): Pair<Detector, String> {
-        if (!installed) return NoDetector to "No detector model imported (hand/elixir/timer still work)."
+        val (model, labelsF, kind) = when {
+            installed -> Triple(modelFile, labelsFile, "Imported")
+            else -> bundledFiles()?.let { Triple(it.first, it.second, "Built-in") }
+                ?: return NoDetector to "No detector model (live mode falls back to health-bar detection)."
+        }
         return try {
-            val labels = labelsFile.readLines().map { it.trim() }.filter { it.isNotEmpty() }
-            val d = TfliteDetector(modelFile, labels)
-            d to "Detector loaded: ${labels.size} classes, ${d.inputSize}px, ${if (d.usingGpu) "GPU" else "CPU"}"
+            val labels = labelsF.readLines().map { it.trim() }.filter { it.isNotEmpty() }
+            val d = TfliteDetector(model, labels)
+            d to "$kind detector: ${labels.size} classes, ${d.inputSize}px, ${if (d.usingGpu) "GPU" else "CPU"}"
         } catch (t: Throwable) {
             Log.e("RA", "model load failed", t)
             NoDetector to "Model failed to load: ${t.message}"
         }
     }
+
+    companion object { const val ASSET_DIR = "detector" }
 }
 
 /**
@@ -64,6 +100,8 @@ class TfliteDetector(model: File, private val labels: List<String>) : Detector, 
     private val gpu: GpuDelegate?
     private val interpreter: Interpreter
     val inputSize: Int
+    private val channelsFirst: Boolean
+    private lateinit var planes: FloatArray
     private val inputType: DataType
     private val input: ByteBuffer
     private val outShape: IntArray
@@ -82,9 +120,11 @@ class TfliteDetector(model: File, private val labels: List<String>) : Detector, 
         gpu = g; usingGpu = g != null
         interpreter = Interpreter(map(model), opts)
         val inT = interpreter.getInputTensor(0)
-        val inShape = inT.shape()   // [1, H, W, 3]
-        require(inShape.size == 4 && inShape[3] == 3 && inShape[1] == inShape[2]) { "unexpected input shape ${inShape.contentToString()}" }
-        inputSize = inShape[1]
+        val inShape = inT.shape()   // [1, H, W, 3] (TF/onnx2tf export) or [1, 3, H, W] (LiteRT-Torch export)
+        require(inShape.size == 4) { "unexpected input shape ${inShape.contentToString()}" }
+        channelsFirst = inShape[1] == 3 && inShape[2] == inShape[3]
+        require(channelsFirst || (inShape[3] == 3 && inShape[1] == inShape[2])) { "unexpected input shape ${inShape.contentToString()}" }
+        inputSize = if (channelsFirst) inShape[2] else inShape[1]
         inputType = inT.dataType()
         val bytesPerChannel = if (inputType == DataType.FLOAT32) 4 else 1
         input = ByteBuffer.allocateDirect(inputSize * inputSize * 3 * bytesPerChannel).order(ByteOrder.nativeOrder())
@@ -113,6 +153,8 @@ class TfliteDetector(model: File, private val labels: List<String>) : Detector, 
         input.rewind()
         val q = inputType != DataType.FLOAT32
         val signed = inputType == DataType.INT8
+        val plane = inputSize * inputSize
+        if (channelsFirst && !q && (!::planes.isInitialized || planes.size != plane * 3)) planes = FloatArray(plane * 3)
         for (y in 0 until inputSize) for (x in 0 until inputSize) {
             val sx = x - padX; val sy = y - padY
             val c = if (sx in 0 until nw && sy in 0 until nh)
@@ -121,11 +163,17 @@ class TfliteDetector(model: File, private val labels: List<String>) : Detector, 
             val rr = c shr 16 and 0xFF; val gg = c shr 8 and 0xFF; val bb = c and 0xFF
             if (q) {
                 val off = if (signed) 128 else 0
-                input.put((rr - off).toByte()); input.put((gg - off).toByte()); input.put((bb - off).toByte())
-            }
-            else { input.putFloat(rr / 255f); input.putFloat(gg / 255f); input.putFloat(bb / 255f) }
+                if (channelsFirst) {
+                    val i = y * inputSize + x
+                    input.put(i, (rr - off).toByte()); input.put(plane + i, (gg - off).toByte()); input.put(2 * plane + i, (bb - off).toByte())
+                } else { input.put((rr - off).toByte()); input.put((gg - off).toByte()); input.put((bb - off).toByte()) }
+            } else if (channelsFirst) {
+                val i = y * inputSize + x
+                planes[i] = rr / 255f; planes[plane + i] = gg / 255f; planes[2 * plane + i] = bb / 255f
+            } else { input.putFloat(rr / 255f); input.putFloat(gg / 255f); input.putFloat(bb / 255f) }
         }
         input.rewind()
+        if (channelsFirst && !q) { input.asFloatBuffer().put(planes); input.rewind() }
         interpreter.run(input, out)
 
         val o = out[0]

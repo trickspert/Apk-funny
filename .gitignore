@@ -8,3 +8,6 @@ local.properties
 /dist/*.apk.idsig
 keystore/*.jks
 dist/*.apk
+
+# Built-in detector (built by tools/detector, trained on third-party game screenshots: not committed)
+app/src/main/assets/detector/
