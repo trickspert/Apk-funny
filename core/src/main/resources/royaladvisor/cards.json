@@ -1,0 +1,1627 @@
+{
+ "source": "unverified: costs/traits from general game knowledge; edit after balance changes",
+ "cards": [
+  {
+   "key": "hog_rider",
+   "name": "Hog Rider",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "musketeer",
+   "name": "Musketeer",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "ranged"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "ice_golem",
+   "name": "Ice Golem",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "mini_tank",
+    "cycle"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "cannon",
+   "name": "Cannon",
+   "cost": 3,
+   "type": "building",
+   "roles": [
+    "building",
+    "defensive"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "fireball",
+   "name": "Fireball",
+   "cost": 4,
+   "type": "spell",
+   "roles": [
+    "medium_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "the_log",
+   "name": "The Log",
+   "cost": 2,
+   "type": "spell",
+   "roles": [
+    "small_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": false,
+   "targets": "area"
+  },
+  {
+   "key": "skeletons",
+   "name": "Skeletons",
+   "cost": 1,
+   "type": "troop",
+   "roles": [
+    "cycle",
+    "swarm"
+   ],
+   "units": 3,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "ice_spirit",
+   "name": "Ice Spirit",
+   "cost": 1,
+   "type": "troop",
+   "roles": [
+    "cycle"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "goblin_barrel",
+   "name": "Goblin Barrel",
+   "cost": 3,
+   "type": "spell",
+   "roles": [
+    "win_condition",
+    "bait_target"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "princess",
+   "name": "Princess",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "ranged",
+    "bait_target",
+    "splash"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "goblin_gang",
+   "name": "Goblin Gang",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "swarm",
+    "bait_target"
+   ],
+   "units": 5,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "knight",
+   "name": "Knight",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "mini_tank"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "inferno_tower",
+   "name": "Inferno Tower",
+   "cost": 5,
+   "type": "building",
+   "roles": [
+    "building",
+    "defensive",
+    "tank_killer"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "rocket",
+   "name": "Rocket",
+   "cost": 6,
+   "type": "spell",
+   "roles": [
+    "big_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "golem",
+   "name": "Golem",
+   "cost": 8,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "tank",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "night_witch",
+   "name": "Night Witch",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "baby_dragon",
+   "name": "Baby Dragon",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "splash"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "lumberjack",
+   "name": "Lumberjack",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "tornado",
+   "name": "Tornado",
+   "cost": 3,
+   "type": "spell",
+   "roles": [
+    "control_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "lightning",
+   "name": "Lightning",
+   "cost": 6,
+   "type": "spell",
+   "roles": [
+    "big_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "mega_minion",
+   "name": "Mega Minion",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "anti_air"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "barbarian_barrel",
+   "name": "Barbarian Barrel",
+   "cost": 2,
+   "type": "spell",
+   "roles": [
+    "small_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": false,
+   "targets": "area"
+  },
+  {
+   "key": "mega_knight",
+   "name": "Mega Knight",
+   "cost": 7,
+   "type": "troop",
+   "roles": [
+    "tank",
+    "splash",
+    "anti_swarm"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "pekka",
+   "name": "P.E.K.K.A",
+   "cost": 7,
+   "type": "troop",
+   "roles": [
+    "tank",
+    "tank_killer"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "mini_pekka",
+   "name": "Mini P.E.K.K.A",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "tank_killer"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "tombstone",
+   "name": "Tombstone",
+   "cost": 3,
+   "type": "building",
+   "roles": [
+    "building",
+    "defensive"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "valkyrie",
+   "name": "Valkyrie",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "mini_tank",
+    "splash",
+    "anti_swarm"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "bowler",
+   "name": "Bowler",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "splash"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "inferno_dragon",
+   "name": "Inferno Dragon",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "tank_killer"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "giant",
+   "name": "Giant",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "tank",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "minion_horde",
+   "name": "Minion Horde",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "swarm",
+    "bait_target"
+   ],
+   "units": 6,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "minions",
+   "name": "Minions",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "swarm",
+    "bait_target"
+   ],
+   "units": 3,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "zap",
+   "name": "Zap",
+   "cost": 2,
+   "type": "spell",
+   "roles": [
+    "small_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "arrows",
+   "name": "Arrows",
+   "cost": 3,
+   "type": "spell",
+   "roles": [
+    "small_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "x_bow",
+   "name": "X-Bow",
+   "cost": 6,
+   "type": "building",
+   "roles": [
+    "win_condition",
+    "building",
+    "siege"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "tesla",
+   "name": "Tesla",
+   "cost": 4,
+   "type": "building",
+   "roles": [
+    "building",
+    "defensive"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "archers",
+   "name": "Archers",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "ranged"
+   ],
+   "units": 2,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "electro_wizard",
+   "name": "Electro Wizard",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "ranged"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "royal_giant",
+   "name": "Royal Giant",
+   "cost": 6,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "tank",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "lava_hound",
+   "name": "Lava Hound",
+   "cost": 7,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "tank",
+    "building_targeter",
+    "air"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "buildings",
+   "hitsAir": true
+  },
+  {
+   "key": "balloon",
+   "name": "Balloon",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter",
+    "air"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "miner",
+   "name": "Miner",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "win_condition"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "poison",
+   "name": "Poison",
+   "cost": 4,
+   "type": "spell",
+   "roles": [
+    "medium_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "graveyard",
+   "name": "Graveyard",
+   "cost": 5,
+   "type": "spell",
+   "roles": [
+    "win_condition"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "freeze",
+   "name": "Freeze",
+   "cost": 4,
+   "type": "spell",
+   "roles": [
+    "control_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "ice_wizard",
+   "name": "Ice Wizard",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "splash",
+    "ranged"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "wizard",
+   "name": "Wizard",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "splash",
+    "anti_air",
+    "ranged"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "witch",
+   "name": "Witch",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "splash"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "bats",
+   "name": "Bats",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "swarm",
+    "bait_target"
+   ],
+   "units": 5,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "spear_goblins",
+   "name": "Spear Goblins",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "swarm",
+    "bait_target"
+   ],
+   "units": 3,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "goblins",
+   "name": "Goblins",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "swarm",
+    "bait_target"
+   ],
+   "units": 4,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "skeleton_army",
+   "name": "Skeleton Army",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "swarm",
+    "bait_target"
+   ],
+   "units": 15,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "barbarians",
+   "name": "Barbarians",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "swarm"
+   ],
+   "units": 5,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "elite_barbarians",
+   "name": "Elite Barbarians",
+   "cost": 6,
+   "type": "troop",
+   "roles": [
+    "win_condition"
+   ],
+   "units": 2,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "royal_hogs",
+   "name": "Royal Hogs",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter"
+   ],
+   "units": 4,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "royal_recruits",
+   "name": "Royal Recruits",
+   "cost": 7,
+   "type": "troop",
+   "roles": [
+    "split"
+   ],
+   "units": 6,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "three_musketeers",
+   "name": "Three Musketeers",
+   "cost": 9,
+   "type": "troop",
+   "roles": [
+    "win_condition"
+   ],
+   "units": 3,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "battle_ram",
+   "name": "Battle Ram",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "bandit",
+   "name": "Bandit",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "royal_ghost",
+   "name": "Royal Ghost",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "magic_archer",
+   "name": "Magic Archer",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "ranged"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "dart_goblin",
+   "name": "Dart Goblin",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "ranged",
+    "anti_air",
+    "bait_target"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "hunter",
+   "name": "Hunter",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "tank_killer"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "electro_spirit",
+   "name": "Electro Spirit",
+   "cost": 1,
+   "type": "troop",
+   "roles": [
+    "cycle"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "fire_spirit",
+   "name": "Fire Spirit",
+   "cost": 1,
+   "type": "troop",
+   "roles": [
+    "cycle",
+    "splash"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "heal_spirit",
+   "name": "Heal Spirit",
+   "cost": 1,
+   "type": "troop",
+   "roles": [
+    "cycle"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "earthquake",
+   "name": "Earthquake",
+   "cost": 3,
+   "type": "spell",
+   "roles": [
+    "building_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": false,
+   "targets": "area"
+  },
+  {
+   "key": "giant_snowball",
+   "name": "Giant Snowball",
+   "cost": 2,
+   "type": "spell",
+   "roles": [
+    "small_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "rage",
+   "name": "Rage",
+   "cost": 2,
+   "type": "spell",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "goblin_hut",
+   "name": "Goblin Hut",
+   "cost": 5,
+   "type": "building",
+   "roles": [
+    "building",
+    "spawner"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "furnace",
+   "name": "Furnace",
+   "cost": 4,
+   "type": "building",
+   "roles": [
+    "building",
+    "spawner"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "barbarian_hut",
+   "name": "Barbarian Hut",
+   "cost": 7,
+   "type": "building",
+   "roles": [
+    "building",
+    "spawner"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "elixir_collector",
+   "name": "Elixir Collector",
+   "cost": 6,
+   "type": "building",
+   "roles": [
+    "building",
+    "pump"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "bomb_tower",
+   "name": "Bomb Tower",
+   "cost": 4,
+   "type": "building",
+   "roles": [
+    "building",
+    "defensive",
+    "splash"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "mortar",
+   "name": "Mortar",
+   "cost": 4,
+   "type": "building",
+   "roles": [
+    "win_condition",
+    "building",
+    "siege"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "goblin_cage",
+   "name": "Goblin Cage",
+   "cost": 4,
+   "type": "building",
+   "roles": [
+    "building",
+    "defensive"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "sparky",
+   "name": "Sparky",
+   "cost": 6,
+   "type": "troop",
+   "roles": [
+    "splash"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "executioner",
+   "name": "Executioner",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "splash",
+    "anti_air"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "electro_dragon",
+   "name": "Electro Dragon",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "anti_air"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "flying_machine",
+   "name": "Flying Machine",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "air"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "zappies",
+   "name": "Zappies",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 3,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "cannon_cart",
+   "name": "Cannon Cart",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "giant_skeleton",
+   "name": "Giant Skeleton",
+   "cost": 6,
+   "type": "troop",
+   "roles": [
+    "tank"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "prince",
+   "name": "Prince",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "win_condition"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "dark_prince",
+   "name": "Dark Prince",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "splash",
+    "mini_tank"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "ram_rider",
+   "name": "Ram Rider",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "wall_breakers",
+   "name": "Wall Breakers",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter"
+   ],
+   "units": 2,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "skeleton_barrel",
+   "name": "Skeleton Barrel",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter",
+    "bait_target",
+    "air"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "goblin_giant",
+   "name": "Goblin Giant",
+   "cost": 6,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "tank",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "electro_giant",
+   "name": "Electro Giant",
+   "cost": 7,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "tank",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "elixir_golem",
+   "name": "Elixir Golem",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "tank",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "battle_healer",
+   "name": "Battle Healer",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "firecracker",
+   "name": "Firecracker",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "splash",
+    "anti_air",
+    "ranged"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "royal_delivery",
+   "name": "Royal Delivery",
+   "cost": 3,
+   "type": "spell",
+   "roles": [
+    "small_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "skeleton_dragons",
+   "name": "Skeleton Dragons",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "splash",
+    "air"
+   ],
+   "units": 2,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "mother_witch",
+   "name": "Mother Witch",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "fisherman",
+   "name": "Fisherman",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "control"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "goblin_drill",
+   "name": "Goblin Drill",
+   "cost": 4,
+   "type": "building",
+   "roles": [
+    "win_condition"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "phoenix",
+   "name": "Phoenix",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "anti_air",
+    "air"
+   ],
+   "units": 1,
+   "air": true,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "monk",
+   "name": "Monk",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "champion"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "golden_knight",
+   "name": "Golden Knight",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "champion"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "archer_queen",
+   "name": "Archer Queen",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "champion",
+    "anti_air"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "skeleton_king",
+   "name": "Skeleton King",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "champion"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "mighty_miner",
+   "name": "Mighty Miner",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "champion"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "little_prince",
+   "name": "Little Prince",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "champion"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "guards",
+   "name": "Guards",
+   "cost": 3,
+   "type": "troop",
+   "roles": [
+    "swarm"
+   ],
+   "units": 3,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "rascals",
+   "name": "Rascals",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "support"
+   ],
+   "units": 3,
+   "air": false,
+   "targets": "air_ground",
+   "hitsAir": true
+  },
+  {
+   "key": "bomber",
+   "name": "Bomber",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "splash",
+    "anti_swarm"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "clone",
+   "name": "Clone",
+   "cost": 3,
+   "type": "spell",
+   "roles": [
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "berserker",
+   "name": "Berserker",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "cycle"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "suspicious_bush",
+   "name": "Suspicious Bush",
+   "cost": 2,
+   "type": "troop",
+   "roles": [
+    "win_condition",
+    "building_targeter"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "buildings",
+   "hitsAir": false
+  },
+  {
+   "key": "void",
+   "name": "Void",
+   "cost": 3,
+   "type": "spell",
+   "roles": [
+    "medium_spell",
+    "tank_killer"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": true,
+   "targets": "area"
+  },
+  {
+   "key": "goblin_curse",
+   "name": "Goblin Curse",
+   "cost": 2,
+   "type": "spell",
+   "roles": [
+    "small_spell"
+   ],
+   "units": 1,
+   "air": false,
+   "hitsAir": false,
+   "targets": "area"
+  },
+  {
+   "key": "rune_giant",
+   "name": "Rune Giant",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "tank",
+    "support"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "goblin_machine",
+   "name": "Goblin Machine",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "tank"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "goblinstein",
+   "name": "Goblinstein",
+   "cost": 5,
+   "type": "troop",
+   "roles": [
+    "champion",
+    "tank"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "boss_bandit",
+   "name": "Boss Bandit",
+   "cost": 6,
+   "type": "troop",
+   "roles": [
+    "champion"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  },
+  {
+   "key": "goblin_demolisher",
+   "name": "Goblin Demolisher",
+   "cost": 4,
+   "type": "troop",
+   "roles": [
+    "splash"
+   ],
+   "units": 1,
+   "air": false,
+   "targets": "ground",
+   "hitsAir": false
+  }
+ ]
+}
