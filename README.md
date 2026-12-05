@@ -27,6 +27,18 @@ echo "sdk.dir=$ANDROID_HOME" > local.properties
 ./scripts/verify-apk.sh
 ```
 
+## Live overlay (automatic)
+
+After the typed opt-in, pick the deck you're playing and grant screen capture. Then it works on its own:
+
+- **Layout:** if you never calibrated, it finds the elixir bar and builds the hand-slot layout from it (`source: auto:elixir-bar`).
+- **Your hand:** it groups the card images it sees in each slot. Every time a card leaves your hand it measures the elixir drop, which is the card's cost, and names the card against your deck. Cards with a unique cost in your deck get named automatically. When only one is left, it's named by elimination. Cost ties (two 4-elixir cards, for example) show "learning…". Label them once in **Teach cards** and they're remembered from then on.
+- **Enemy units:** found by their red health bars, with no model needed. Unidentified ones show as "enemy ?" boxes and still trigger generic defence advice. Label a few in **Teach cards** and they're recognized after that. An imported TFLite model replaces this detector.
+- **Counters:** generated for every card in the catalog from its traits (air, hits-air, targets, splash, swarm, tank, tank-killer, building), plus elixir trade and your card levels (set in the deck editor). Hand-written deck rules still take priority.
+- **Notification actions:** *Panels* cycles the panels, *Regions* draws the detected boxes so you can check the layout, *Snapshot* saves the current frame. Main → *Calibrate on last live snapshot* lets you fix boxes by hand (*Auto-find* runs the same detection).
+
+It never taps or plays a card: what you do with a hint is up to you.
+
 ## Using it
 
 1. **Demo.** Main screen → *Demo (synthetic match)*. It needs no footage and no model. A scripted enemy unit walks to your tower, and the Log Bait sample deck gets a "Knight 4-tile pull" suggestion. This exercises the whole pipeline.

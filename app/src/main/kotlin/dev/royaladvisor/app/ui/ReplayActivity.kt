@@ -47,6 +47,7 @@ class ReplayActivity : AppCompatActivity() {
     private var speed = 1f
     private var paused = false
     private var userSeeking = false
+    private var showRegions = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +67,8 @@ class ReplayActivity : AppCompatActivity() {
                 val sp = button("1×", 1f) {}
                 sp.setOnClickListener { speed = when (speed) { 0.25f -> 0.5f; 0.5f -> 1f; 1f -> 2f; 2f -> 4f; else -> 0.25f }
                     sp.text = "${if (speed < 1f) speed.toString() else speed.toInt().toString()}×"; decoder?.speed = speed; demo?.speed = speed }
+                val rb = button("Regions", 1f) {}
+                rb.setOnClickListener { showRegions = !showRegions; view.invalidate() }
                 val pb = button("Panels: all", 1f) {}
                 pb.setOnClickListener { panels = Panels.entries[(panels.ordinal + 1) % Panels.entries.size]; pb.text = "Panels: ${panels.name.lowercase()}"; view.invalidate() }
             }
@@ -90,6 +93,7 @@ class ReplayActivity : AppCompatActivity() {
         val (detector, msg) = demoScenario?.let { it.detector to "Demo: scripted detector" } ?: app.models.loadDetector()
         info.text = msg
         val pipe = FramePipeline(detector, calibration = calibration, persistLearning = demoScenario == null,
+            autoLearn = demoScenario == null,
             onOutput = { out, frame -> view.publish(frame, out) })
         pipeline = pipe
 
@@ -180,7 +184,8 @@ class ReplayActivity : AppCompatActivity() {
             val ox = (width - dw) / 2; val oy = (height - dh) / 2
             c.drawBitmap(b, Rect(0, 0, b.width, b.height), RectF(ox, oy, ox + dw, oy + dh), paint)
             if (o != null && vp != null) {
-                renderer.draw(c, o, calibration, vp, s, s, ox, oy, panels, anim.animatedValue as Float, showDiag = true)
+                renderer.draw(c, o, pipeline?.vision?.calibration ?: calibration, vp, s, s, ox, oy, panels, anim.animatedValue as Float,
+                    showDiag = true, showRegions = showRegions)
             }
         }
     }

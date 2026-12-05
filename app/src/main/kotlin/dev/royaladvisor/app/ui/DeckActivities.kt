@@ -76,6 +76,7 @@ class DeckEditActivity : AppCompatActivity() {
         lateinit var notesE: EditText
         lateinit var winE: AutoCompleteTextView
         lateinit var ctxE: EditText
+        lateinit var levelsE: EditText
         val cardEs = ArrayList<AutoCompleteTextView>()
         setContentView(scroll(column {
             title("Edit deck")
@@ -95,9 +96,11 @@ class DeckEditActivity : AppCompatActivity() {
                 setAdapter(ArrayAdapter(context, android.R.layout.simple_dropdown_item_1line, names)); threshold = 1
                 setText(deck.context.winCondition?.card?.let { app.catalog.name(CardId(it)) } ?: "")
             }.also { addView(it) }
+            text("Card levels (optional), e.g. hog_rider=14, cannon=13")
+            levelsE = EditText(context).apply { setText(deck.levels.entries.joinToString(", ") { "${it.key}=${it.value}" }) }.also { addView(it) }
             text("Notes")
             notesE = EditText(context).apply { setText(deck.notes); minLines = 2 }.also { addView(it) }
-            text("Advanced: counters, heatmap, matchup weights (JSON)", 13f, bold = true)
+            text("Counters are generated automatically for every enemy card. Advanced: override them here (JSON).", 13f, bold = true)
             text("counters: enemy card → [{card, tile{x,y}, lane, elixirThreshold, reason, priority}]. " +
                 "Tiles: x 0–17 left→right, y 0 = your back row. lane: MIRROR_TO_THREAT | ON_THREAT | IN_FRONT | FIXED.", 11f)
             ctxE = EditText(context).apply {
@@ -112,7 +115,14 @@ class DeckEditActivity : AppCompatActivity() {
                 var c = parsedCtx.getOrThrow()
                 val win = byName[winE.text.toString().trim().lowercase()]?.key
                 if (win != null) c = c.copy(winCondition = (c.winCondition ?: dev.royaladvisor.core.deck.WinCondition("custom", win)).copy(card = win))
-                val d = deck.copy(name = nameE.text.toString().trim().ifEmpty { "Deck" }, cards = cards, notes = notesE.text.toString(), context = c)
+                val levels = levelsE.text.toString().split(",").mapNotNull { part ->
+                    val kv = part.split("=").map { it.trim() }
+                    if (kv.size != 2) null else {
+                        val key = byName[kv[0].lowercase()]?.key ?: kv[0]
+                        kv[1].toIntOrNull()?.takeIf { it in 1..16 }?.let { key to it }
+                    }
+                }.toMap()
+                val d = deck.copy(name = nameE.text.toString().trim().ifEmpty { "Deck" }, cards = cards, notes = notesE.text.toString(), context = c, levels = levels)
                 val errors = d.validate(app.catalog)
                 if (errors.isNotEmpty()) { toast(errors.joinToString("\n")); return@button }
                 lifecycleScope.launch { app.decks.save(d); toast("Saved (avg %.2f)".format(d.avgElixir(app.catalog))); finish() }

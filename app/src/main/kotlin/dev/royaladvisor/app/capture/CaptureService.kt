@@ -61,7 +61,10 @@ class CaptureService : LifecycleService() {
 
             val (detector, msg) = app.models.loadDetector()
             LiveBus.status.value = msg
-            val pipe = FramePipeline(detector, { LiveBus.drawnRects }, onOutput = { out, _ -> LiveBus.output.value = out })
+            val pipe = FramePipeline(detector, { LiveBus.drawnRects }, autoLearn = true, onOutput = { out, frame ->
+                LiveBus.output.value = out
+                if (LiveBus.snapshotRequested) { LiveBus.snapshotRequested = false; saveSnapshot(frame) }
+            })
             pipeline = pipe
 
             val bounds = getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
@@ -85,6 +88,16 @@ class CaptureService : LifecycleService() {
             shutdown()
         }
         return START_NOT_STICKY
+    }
+
+    /** Saves the user's own captured frame (app-private) for the calibration screen. */
+    private fun saveSnapshot(f: dev.royaladvisor.core.vision.RgbaFrame) {
+        runCatching {
+            val dir = java.io.File(filesDir, "snapshots").apply { mkdirs() }
+            val bmp = FrameConvert.toBitmap(f, null)
+            java.io.File(dir, "last.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            LiveBus.status.value = "Snapshot saved: open Calibrate → last live snapshot"
+        }.onFailure { Log.e("RA", "snapshot", it) }
     }
 
     private fun notification(): Notification {

@@ -49,8 +49,12 @@ class AdvisorCore(
     metaDb: MetaDb,
     val vision: VisionEngine,
     decks: () -> List<Deck>,
-    private val detectorAvailable: Boolean,
+    @Suppress("unused") detectorAvailable: Boolean = vision.detectorAvailable,
 ) {
+    private val detectorAvailable get() = vision.detectorAvailable
+    /** Called with hand templates the live enroller just learned (the app persists them). */
+    var onHandLearned: ((List<dev.royaladvisor.core.vision.HandTemplate>) -> Unit)? = null
+    private val costObserver = CostObserver()
     val deckEngine = DeckContextEngine(decks)
     private val elixir = ElixirTracker(catalog)
     private val opponent = OpponentDeckInferencer(metaDb)
@@ -80,6 +84,7 @@ class AdvisorCore(
         val deck = deckEngine.update(fs)
         vision.restrictHandTo = deck.deck?.cardSet
         val el = elixir.update(fs, detectorAvailable)
+        if (fs.screen == ScreenKind.MATCH) learnCosts(fs, el, deck.deck)
         val opp = if (fs.screen == ScreenKind.MATCH) opponent.update(fs, el.phase) else opponent.model
         val mode = fsm.update(fs, el, opp)
         val opening = matchStartMs >= 0 && fs.tMs - matchStartMs < 3000
@@ -93,8 +98,77 @@ class AdvisorCore(
         )
     }
 
+    /**
+     * When a hand card leaves the hand, the elixir bar drops by its cost. Measure the drop
+     * (max before vs min shortly after, regen-corrected) and feed it to the enroller, which
+     * names clusters against the active deck.
+     */
+    private fun learnCosts(fs: FrameState, el: ElixirState, deck: Deck?) {
+        val enr = vision.enroller
+        if (enr.clusters.isEmpty()) return
+        fun clusterOf(c: dev.royaladvisor.core.model.CardId?): Int? = when {
+            c == null -> null
+            c.key.startsWith("unk:") -> c.key.removePrefix("unk:").toIntOrNull()
+            else -> enr.clusters.firstOrNull { it.label == c }?.id
+        }
+        val obs = costObserver.update(fs, el.rate) { slotCard -> clusterOf(slotCard) }
+        for ((cid, cost) in obs) enr.recordCost(cid, cost)
+        if (obs.isNotEmpty() && deck != null) {
+            val newly = enr.autoLabel(deck.cards.map { dev.royaladvisor.core.model.CardId(it) }, catalog::cost)
+            if (newly.isNotEmpty()) onHandLearned?.invoke(newly.mapNotNull(enr::toTemplate))
+        }
+    }
+
+    /** Label a live cluster by hand (Teach screen) and persist it. */
+    fun teachHand(clusterId: Int, card: dev.royaladvisor.core.model.CardId) {
+        val enr = vision.enroller
+        enr.label(clusterId, card)
+        enr.clusters.firstOrNull { it.id == clusterId }?.let { c -> enr.toTemplate(c)?.let { onHandLearned?.invoke(listOf(it)) } }
+    }
+
     private fun newMatch(t: Long) {
+        costObserver.reset()
         matchStartMs = t
         elixir.reset(); opponent.reset(); fsm.reset()
+    }
+}
+
+/** Pairs a hand-slot change with the elixir drop around it. Pure; unit-tested. */
+class CostObserver(private val windowMs: Long = 800) {
+    private val bars = ArrayDeque<Pair<Long, Float>>()
+    private var prev: List<dev.royaladvisor.core.model.CardId?> = List(4) { null }
+    private class Pending(val cluster: Int, val t0: Long, val preMax: Float)
+    private val pending = ArrayList<Pending>()
+
+    fun reset() { bars.clear(); prev = List(4) { null }; pending.clear() }
+
+    /** Returns (clusterId, cost) observations that completed this frame. */
+    fun update(fs: FrameState, rate: Float, clusterOf: (dev.royaladvisor.core.model.CardId?) -> Int?): List<Pair<Int, Int>> {
+        val t = fs.tMs
+        fs.elixirBarFill.takeIf { it.known }?.value?.let { bars.addLast(t to it) }
+        while (bars.isNotEmpty() && t - bars.first().first > 3000) bars.removeFirst()
+        val now = fs.hand.map { if (it.known) it.value else null }
+        for (i in 0 until 4) {
+            val a = prev[i]; val b = now[i]
+            if (a != null && b != null && a != b && b !in prev) {
+                val cid = clusterOf(a) ?: continue
+                val pre = bars.filter { it.first in (t - 400)..t }.maxOfOrNull { it.second } ?: continue
+                pending += Pending(cid, t, pre)
+            }
+        }
+        prev = List(4) { now[it] ?: prev[it] }
+        val done = ArrayList<Pair<Int, Int>>()
+        val it = pending.iterator()
+        while (it.hasNext()) {
+            val p = it.next()
+            if (t - p.t0 < windowMs) continue
+            it.remove()
+            val after = bars.filter { b -> b.first > p.t0 - 200 && b.first <= p.t0 + windowMs }
+            val min = after.minByOrNull { b -> b.second } ?: continue
+            val regen = rate * ((min.first - p.t0).coerceAtLeast(0) / 1000f)
+            val cost = kotlin.math.round(p.preMax - min.second + regen).toInt()
+            if (cost in 1..10) done += p.cluster to cost
+        }
+        return done
     }
 }

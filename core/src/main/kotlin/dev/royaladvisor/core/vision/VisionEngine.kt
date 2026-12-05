@@ -19,11 +19,21 @@ import kotlin.math.floor
 class VisionEngine(
     calibration: Calibration,
     private val catalog: CardCatalog,
-    private val detector: Detector = NoDetector,
+    detector: Detector = NoDetector,
     private val detectEvery: Int = 2,
+    /** Live mode: learn hand cards on the fly, find the layout automatically, detect units by health bars. */
+    private val autoLearn: Boolean = false,
 ) {
     var calibration: Calibration = calibration
         private set
+    /** Model-free unit detector, used when no trained model is installed and [autoLearn] is on. */
+    val healthBars: HealthBarDetector? = if (!detector.available && autoLearn) HealthBarDetector({ this.calibration }, { vpDetector.viewport(it) }) else null
+    private val detector: Detector = healthBars ?: detector
+    val detectorAvailable get() = detector.available
+    val enroller = HandEnroller()
+    /** Set when auto-layout replaced the layout; the app persists it and clears the flag. */
+    @Volatile var layoutAutoUpdated = false
+    private var framesWithoutBar = 0
     private var hand = HandMatcher(calibration.handTemplates)
     val digits = DigitBank(calibration.digitTemplates)
     private val vpDetector = ViewportDetector()
@@ -52,13 +62,15 @@ class VisionEngine(
         val lay = calibration.layout
         val vp = vpDetector.viewport(f)
 
-        val handConf = lay.handSlots.map { hand.match(f, it.toPixels(vp), restrictHandTo) }
-        val next = hand.match(f, lay.nextSlot.toPixels(vp), restrictHandTo)
-        val bar = barFill(f, lay.elixirBar.toPixels(vp))
+        var bar = barFill(f, lay.elixirBar.toPixels(vp))
+        if (autoLearn) bar = maybeAutoLayout(f, vp, bar)
+        val layNow = calibration.layout
+        val handConf = layNow.handSlots.mapIndexed { i, r -> readSlot(f, r.toPixels(vp), i) }
+        val next = readSlot(f, layNow.nextSlot.toPixels(vp), 4)
 
         val knownHand = handConf.count { it.known }
         val barLooksLikeMatch = bar.p >= 0.5f
-        val isMatch = if (hand.isEmpty) barLooksLikeMatch else knownHand >= 2 || (knownHand >= 1 && barLooksLikeMatch)
+        val isMatch = if (hand.isEmpty || autoLearn) barLooksLikeMatch || knownHand >= 2 else knownHand >= 2 || (knownHand >= 1 && barLooksLikeMatch)
         if (!isMatch) {
             // Short dropouts (a spell flash over the hand) don't end the match.
             if (lastMatchMs < 0 || t - lastMatchMs > 1500) {
@@ -86,8 +98,34 @@ class VisionEngine(
         } else if (detector.available) {
             tracker.current(t, grid, catalog::cardForLabel) to emptyList()
         } else emptyList<dev.royaladvisor.core.model.Entity>() to emptyList()
+        healthBars?.let { hb ->
+            spawns.filter { it.label == HealthBarDetector.UNKNOWN_ENEMY }.forEach { hb.enqueueUnknown(f, it.box, enemy = true) }
+        }
 
         return FrameState(t, ScreenKind.MATCH, handConf, next, ocr, bar, timer, towers, entities, spawns, f.width, f.height)
+    }
+
+    /** Templates first; in auto-learn mode fall back to the live enroller's clusters. */
+    private fun readSlot(f: RgbaFrame, r: IRect, slot: Int): Conf<CardId> {
+        val m = hand.match(f, r, restrictHandTo)
+        if (m.known || !autoLearn) return m
+        val c = enroller.observe(f, r, slot) ?: return m
+        return if (c.seen >= 3) c.asConf(if (c.label != null) 0.75f else 0.65f) else m
+    }
+
+    /** Uncalibrated live layout: if the bar isn't found where expected, locate it and rebuild the layout. */
+    private fun maybeAutoLayout(f: RgbaFrame, vp: IRect, bar: Conf<Float>): Conf<Float> {
+        if (calibration.layoutCalibrated) return bar
+        if (bar.p >= 0.85f && (bar.value ?: 0f) > 0.3f) { framesWithoutBar = 0; return bar }
+        framesWithoutBar++
+        if (framesWithoutBar % 10 != 1) return bar
+        val res = AutoLayout.find(f, vp, calibration.layout) ?: return bar
+        if (res.confidence < 0.6f) return bar
+        calibration = calibration.copy(layout = res.layout, elixirHue = res.elixirHue)
+        enroller.reset()
+        layoutAutoUpdated = true
+        framesWithoutBar = 0
+        return barFill(f, res.layout.elixirBar.toPixels(vp))
     }
 
     /**

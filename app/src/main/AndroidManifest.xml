@@ -39,6 +39,7 @@
         <activity android:name=".ui.CalibrationActivity" android:exported="false"
             android:screenOrientation="portrait" />
         <activity android:name=".ui.DeckListActivity" android:exported="false" />
+        <activity android:name=".ui.TeachActivity" android:exported="false" />
         <activity android:name=".ui.DeckEditActivity" android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

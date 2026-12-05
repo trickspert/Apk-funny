@@ -59,6 +59,8 @@ data class Deck(
     val cards: List<String>,
     val notes: String = "",
     val context: DeckContext = DeckContext(),
+    /** My card levels (optional), card key → level. Used to prefer higher-level counters. */
+    val levels: Map<String, Int> = emptyMap(),
 ) {
     val cardSet: Set<CardId> get() = cards.map(::CardId).toSet()
     fun avgElixir(c: CardCatalog) = cards.sumOf { c.cost(CardId(it)) } / 8.0
@@ -102,13 +104,13 @@ class DeckContextEngine(private val decks: () -> List<Deck>) {
         manualOverride?.let { return ActiveDeckContext(it) }
         locked?.let { l ->
             // Re-verify: if two visible cards are not in the locked deck, drop the lock (deck changed).
-            val visible = (fs.hand + fs.next).filter { it.known }.mapNotNull { it.value }
+            val visible = (fs.hand + fs.next).filter { it.known }.mapNotNull { it.value }.filterNot { it.key.startsWith("unk:") }
             if (visible.count { it !in l.cardSet } >= 2) locked = null else return ActiveDeckContext(l)
         }
         if (fs.screen != ScreenKind.MATCH) return ActiveDeckContext(null)
         val all = decks()
         if (all.size == 1) return ActiveDeckContext(all[0]).also { locked = all[0] }
-        val visible = (fs.hand + fs.next).filter { it.known }.mapNotNull { it.value }.toSet()
+        val visible = (fs.hand + fs.next).filter { it.known }.mapNotNull { it.value }.filterNot { it.key.startsWith("unk:") }.toSet()
         if (visible.size < 3) return ActiveDeckContext(null)
         val candidates = all.filter { d -> visible.all { it in d.cardSet } }
         return when (candidates.size) {

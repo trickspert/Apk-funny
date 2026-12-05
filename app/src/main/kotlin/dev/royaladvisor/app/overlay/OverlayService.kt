@@ -52,6 +52,8 @@ class OverlayService : LifecycleService() {
         when (intent?.action) {
             ACTION_CYCLE -> { cyclePanels(); return START_NOT_STICKY }
             ACTION_STOP -> { stopAll(); return START_NOT_STICKY }
+            ACTION_REGIONS -> { LiveBus.showRegions.value = !LiveBus.showRegions.value; return START_NOT_STICKY }
+            ACTION_SNAPSHOT -> { LiveBus.snapshotRequested = true; return START_NOT_STICKY }
         }
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST
         ServiceCompat.startForeground(this, NOTIF_ID, notification(), type)
@@ -69,6 +71,8 @@ class OverlayService : LifecycleService() {
             .setContentText("Read-only overlay. Tap Stop to end.")
             .setOngoing(true)
             .addAction(0, "Panels", pi(ACTION_CYCLE, 1))
+            .addAction(0, "Regions", pi(ACTION_REGIONS, 4))
+            .addAction(0, "Snapshot", pi(ACTION_SNAPSHOT, 5))
             .addAction(0, "Stop", pi(ACTION_STOP, 2))
             .build()
     }
@@ -123,6 +127,7 @@ class OverlayService : LifecycleService() {
 
         lifecycleScope.launch { LiveBus.output.collect { rv.post(it) } }
         lifecycleScope.launch { LiveBus.panels.collect { rv.invalidate(); b.invalidate() } }
+        lifecycleScope.launch { LiveBus.showRegions.collect { rv.invalidate() } }
     }
 
     private fun cyclePanels() {
@@ -169,7 +174,7 @@ class OverlayService : LifecycleService() {
             val sy = resources.displayMetrics.heightPixels.toFloat().coerceAtLeast(height.toFloat()) / fh
             val vp = IRect(0, 0, fw, fh)
             LiveBus.drawnRects = renderer.draw(c, o, app.calibration.state.value, vp, sx, sy, -loc[0].toFloat(), -loc[1].toFloat(),
-                LiveBus.panels.value, anim.animatedValue as Float, showDiag = false)
+                LiveBus.panels.value, anim.animatedValue as Float, showDiag = LiveBus.showRegions.value, showRegions = LiveBus.showRegions.value)
         }
     }
 
@@ -187,5 +192,7 @@ class OverlayService : LifecycleService() {
         const val NOTIF_ID = 42
         const val ACTION_CYCLE = "dev.royaladvisor.CYCLE"
         const val ACTION_STOP = "dev.royaladvisor.STOP_OVERLAY"
+        const val ACTION_REGIONS = "dev.royaladvisor.REGIONS"
+        const val ACTION_SNAPSHOT = "dev.royaladvisor.SNAPSHOT"
     }
 }

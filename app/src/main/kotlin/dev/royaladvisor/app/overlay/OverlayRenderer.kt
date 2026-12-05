@@ -45,19 +45,65 @@ class OverlayRenderer(private val catalog: CardCatalog, private val density: Flo
     fun draw(
         c: Canvas, out: AdvisorOutput, cal: Calibration, viewport: IRect,
         sx: Float, sy: Float, ox: Float, oy: Float,
-        panels: Panels, pulse: Float, showDiag: Boolean,
+        panels: Panels, pulse: Float, showDiag: Boolean, showRegions: Boolean = false,
     ): List<Box> {
         this.sx = sx; this.sy = sy; this.ox = ox; this.oy = oy
         drawn.clear()
         if (showDiag) drawDiag(c, out)
+        if (showRegions) drawRegions(c, cal, viewport)
         if (out.frame.screen != ScreenKind.MATCH || panels == Panels.OFF) return drawn.toList()
         val lay = cal.layout
         val hand0 = lay.handSlots[0].toPixels(viewport)
         drawElixir(c, out, hand0.top.toFloat(), viewport)
         if (panels == Panels.ELIXIR_ONLY) return drawn.toList()
         drawOpponent(c, out, lay.timer.toPixels(viewport).bottom.toFloat() + 4, viewport)
-        if (panels == Panels.ALL) drawSuggestion(c, out, cal, viewport, pulse)
+        if (panels == Panels.ALL) {
+            drawReadings(c, out, cal, viewport)
+            drawSuggestion(c, out, cal, viewport, pulse)
+        }
         return drawn.toList()
+    }
+
+    // ---------------------------------------------------------------- readings: what it sees
+    /** Card name above each hand slot ("?" while still learning) and a box + name on each detected unit. */
+    private fun drawReadings(c: Canvas, out: AdvisorOutput, cal: Calibration, vp: IRect) {
+        cal.layout.handSlots.forEachIndexed { i, fr ->
+            val r = fr.toPixels(vp)
+            val v = out.frame.hand.getOrNull(i) ?: return@forEachIndexed
+            val id = v.value
+            val label = when {
+                id == null || !v.known -> return@forEachIndexed
+                id.key.startsWith("unk:") -> "learning…"
+                else -> catalog.name(id) + "  " + catalog.cost(id)
+            }
+            val w = minOf(small.measureText(label) + 8 * density, r.width * sx)
+            val l = X(r.centerX.toFloat()) - w / 2; val b = Y(r.top.toFloat()) - 2 * density; val t = b - 14 * density
+            fill.color = panelBg
+            c.drawRoundRect(RectF(l, t, l + w, b), 4 * density, 4 * density, fill)
+            c.drawText(ellipsize(label, small, w - 6 * density), l + 4 * density, b - 4 * density, small)
+            record(l, t, l + w, b)
+        }
+        for (e in out.frame.entities) {
+            val enemy = e.side == dev.royaladvisor.core.model.Side.ENEMY
+            stroke.strokeWidth = 1.5f * density
+            stroke.color = if (enemy) Color.argb(200, 255, 80, 80) else Color.argb(200, 80, 160, 255)
+            val rf = RectF(X(e.box.l), Y(e.box.t), X(e.box.r), Y(e.box.b))
+            c.drawRect(rf, stroke)
+            val name = e.card?.let(catalog::name) ?: if (enemy) "enemy ?" else "mine ?"
+            c.drawText(ellipsize(name, small, 90 * density), rf.left, rf.bottom + 11 * density, small)
+            record(rf.left - 2, rf.top - 2, rf.right + 90 * density, rf.bottom + 14 * density)
+        }
+    }
+
+    private fun drawRegions(c: Canvas, cal: Calibration, vp: IRect) {
+        val l = cal.layout
+        val rects = listOf(l.arena, l.nextSlot, l.elixirBar, l.elixirDigit, l.timer) + l.handSlots + l.towers.values
+        stroke.strokeWidth = 1.5f * density; stroke.color = Color.argb(220, 0, 230, 255)
+        for (fr in rects) {
+            val r = fr.toPixels(vp)
+            c.drawRect(X(r.left.toFloat()), Y(r.top.toFloat()), X(r.right.toFloat()), Y(r.bottom.toFloat()), stroke)
+        }
+        c.drawText("layout: ${l.source}", X(vp.left + 4f), Y(vp.top + 4f) + 12 * density, small)
     }
 
     // ---------------------------------------------------------------- (a) elixir

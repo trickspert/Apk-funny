@@ -69,7 +69,11 @@ data class Calibration(
     val enemyBarHue: Float = 355f,
     val handTemplates: List<HandTemplate> = emptyList(),
     val digitTemplates: List<DigitTemplate> = emptyList(),
+    /** Labelled unit crops for the model-free health-bar detector. */
+    val unitExemplars: List<UnitExemplar> = emptyList(),
 ) {
+    val layoutCalibrated get() = !layout.source.startsWith(dev.royaladvisor.core.constants.GameConstants.SOURCE)
+
     fun toJson(): String = RaJson.encodeToString(serializer(), this)
 
     companion object {

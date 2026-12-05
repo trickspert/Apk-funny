@@ -93,6 +93,7 @@ class DecisionEngine(
         val score: Float, val confidence: Float, val reason: String, val preHint: Boolean = false, val followUp: String? = null,
     )
 
+    private val knowledge = CounterKnowledge(catalog)
     private var lastKey: String? = null
     private var lastAt = 0L
 
@@ -118,11 +119,18 @@ class DecisionEngine(
 
     // ---------------------------------------------------------------- DEFEND
     private fun defend(fs: FrameState, d: Deck, opp: OpponentModel, el: ElixirState, hand: List<Pair<Int, CardId>>): List<Candidate> {
-        val threat = fs.entities.filter { it.side == Side.ENEMY && it.card != null }.maxByOrNull(::threatValue) ?: return emptyList()
-        val rules = d.context.counters[threat.card!!.key].orEmpty().sortedBy { it.priority }
+        // Identified threats first; an unidentified enemy unit on my side still triggers generic defence.
+        val enemies = fs.entities.filter { it.side == Side.ENEMY }
+        val threat = enemies.filter { it.card != null }.maxByOrNull(::threatValue)
+            ?: enemies.filter { it.tile.y <= GameConstants.RIVER_Y + 3 }.minByOrNull { it.tile.y }
+            ?: return emptyList()
+        val handWritten = threat.card?.let { d.context.counters[it.key] }.orEmpty().sortedBy { it.priority }
+        val rules: List<Pair<CounterRule, Float>> = if (handWritten.isNotEmpty()) handWritten.map { it to 1f }
+            else knowledge.counters(threat.card, d).map { it.rule to it.fit }
         val matchW = opp.likelyArchetype.archetypeOrNull()?.let { d.context.matchupWeights[it] } ?: 1f
+        val threatCost = threat.card?.let(catalog::cost) ?: 4
         val out = ArrayList<Candidate>()
-        for (r in rules) {
+        for ((r, fit) in rules) {
             val card = CardId(r.card)
             val cost = catalog.cost(card)
             val slot = hand.firstOrNull { it.second == card }?.first
@@ -134,17 +142,16 @@ class DecisionEngine(
                 continue
             }
             if (el.myElixir < r.elixirThreshold) continue
-            val trade = (catalog.cost(threat.card) - cost).toFloat()
-            val tradeW = sigmoid(trade / 2f)
+            val tradeW = sigmoid((threatCost - cost).toFloat() / 2f)
             val towerW = towerPreserved(r, threat)
-            val conf = minOf(threat.score, fs.hand[slot].p, el.elixirConfidence)
-            val followUp = rules.firstOrNull { it.card != r.card && fs.next.value == CardId(it.card) }?.let {
-                val c2 = catalog.cost(CardId(it.card))
+            val conf = minOf(threat.score.coerceAtLeast(if (threat.card == null) 0.65f else 0f), fs.hand[slot].p, el.elixirConfidence)
+            val followUp = rules.firstOrNull { it.first.card != r.card && fs.next.value == CardId(it.first.card) }?.let { (r2, _) ->
+                val c2 = catalog.cost(CardId(r2.card))
                 val wait = ((c2 - (el.myElixir - cost)).coerceAtLeast(0f) * el.secondsPerElixir)
-                "${catalog.name(CardId(it.card))} next, $c2 elixir, ~${"%.1f".format(wait)}s"
+                "${catalog.name(CardId(r2.card))} next, $c2 elixir, ~${"%.1f".format(wait)}s"
             }
             out += Candidate(card, slot, resolveTile(r, threat), cost,
-                tradeW * towerW * matchW - 0.05f * r.priority, conf, r.reason, followUp = followUp)
+                fit * tradeW * towerW * matchW - 0.05f * r.priority, conf, r.reason, followUp = followUp)
         }
         return out
     }
@@ -156,7 +163,7 @@ class DecisionEngine(
     }
 
     private fun towerPreserved(r: CounterRule, threat: Entity): Float {
-        val roles = catalog.roles(threat.card!!)
+        val roles = threat.card?.let(catalog::roles).orEmpty()
         val centrePull = r.lane == Lane.MIRROR_TO_THREAT && r.tile.x in (cols / 2 - 3)..(cols / 2 + 2)
         return when {
             threat.tile.y < 6 -> 0.3f                                                     // already at my tower

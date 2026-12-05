@@ -13,8 +13,8 @@ android {
         applicationId = "dev.royaladvisor"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // arm64 covers current phones; add "armeabi-v7a" for old 32-bit devices, "x86_64" for emulators.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         buildConfigField("boolean", "DEFAULT_REPLAY_MODE", "true")

@@ -60,6 +60,8 @@ class CalibrationActivity : AppCompatActivity() {
     private var cal: Calibration = app.calibration.state.value
     private var layout: LayoutProfile = cal.layout
     private var target = 0
+    private var isImage = false
+    private var imageUri: android.net.Uri? = null
 
     private val targets: List<String> = listOf("Arena", "Hand 1", "Hand 2", "Hand 3", "Hand 4", "Next card", "Elixir bar", "Elixir digit", "Timer") +
         TowerSlot.entries.map { "Tower ${it.name.lowercase()}" }
@@ -67,8 +69,13 @@ class CalibrationActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val uri = intent.data ?: run { finish(); return }
-        retriever.setDataSource(this, uri)
-        val durMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        val mime = contentResolver.getType(uri) ?: ""
+        isImage = mime.startsWith("image/") || uri.path?.endsWith(".png") == true || uri.path?.endsWith(".jpg") == true
+        val durMs = if (isImage) 0L else {
+            retriever.setDataSource(this, uri)
+            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        }
+        imageUri = uri
 
         calView = CalibView(this)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -76,7 +83,7 @@ class CalibrationActivity : AppCompatActivity() {
         root.addView(column(8) {
             info = text("Scrub to a frame inside a match. Pick a region, then drag a box on the image.", 12f)
             val seek = SeekBar(context).apply { max = durMs.toInt().coerceAtLeast(1) }
-            addView(seek)
+            if (!isImage) addView(seek)
             seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {}
                 override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -91,6 +98,7 @@ class CalibrationActivity : AppCompatActivity() {
             }
             addView(sp)
             row {
+                button("Auto-find", 1f) { autoFind() }
                 button("Capture hand", 1f) { captureHandDialog() }
                 button("Learn colours", 1f) { learnColours() }
             }
@@ -108,7 +116,8 @@ class CalibrationActivity : AppCompatActivity() {
     private fun loadFrame(ms: Long) {
         lifecycleScope.launch(Dispatchers.IO) {
             val b = runCatching {
-                if (Build.VERSION.SDK_INT >= 27) retriever.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST, 720, 1600)
+                if (isImage) contentResolver.openInputStream(imageUri!!)!!.use { android.graphics.BitmapFactory.decodeStream(it) }
+                else if (Build.VERSION.SDK_INT >= 27) retriever.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST, 720, 1600)
                 else retriever.getFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
             }.getOrNull() ?: return@launch
             val f = FrameConvert.fromBitmap(b, ms)
@@ -198,6 +207,16 @@ class CalibrationActivity : AppCompatActivity() {
         cal = cal.copy(elixirHue = e ?: cal.elixirHue, myBarHue = my ?: cal.myBarHue, enemyBarHue = en ?: cal.enemyBarHue)
         Toast.makeText(this, "elixir ${e ?: "?"}°, my bar ${my ?: "?"}°, enemy bar ${en ?: "?"}° (needs a partly filled bar and damaged towers)", Toast.LENGTH_LONG).show()
         status()
+    }
+
+    /** Same bar-anchored auto layout the live engine uses; refine boxes by dragging afterwards. */
+    private fun autoFind() {
+        val f = frame ?: return
+        val r = dev.royaladvisor.core.vision.AutoLayout.find(f, vp, layout)
+        if (r == null) { Toast.makeText(this, "Elixir bar not found: pick a frame inside a match with ≥2 elixir", Toast.LENGTH_LONG).show(); return }
+        layout = r.layout; cal = cal.copy(elixirHue = r.elixirHue)
+        calView.invalidate(); status()
+        Toast.makeText(this, "Found (confidence ${(r.confidence * 100).toInt()}%). Check the boxes, then Save.", Toast.LENGTH_LONG).show()
     }
 
     private fun save() {

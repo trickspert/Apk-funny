@@ -15,9 +15,18 @@ data class CardInfo(
     val type: String,                     // troop | spell | building
     val roles: List<String> = emptyList(),
     val units: Int = 1,
+    /** Flying unit (only air-hitting cards and spells can touch it). */
+    val air: Boolean = false,
+    /** Can damage air units. */
+    val hitsAir: Boolean = false,
+    /** ground | air_ground | buildings | area (spells). */
+    val targets: String = "ground",
 ) {
     val id get() = CardId(key)
     val isSpell get() = type == "spell"
+    val isBuilding get() = type == "building"
+    val buildingTargeter get() = targets == "buildings"
+    fun has(role: String) = role in roles
 }
 
 @Serializable
@@ -32,6 +41,7 @@ class CardCatalog(cards: List<CardInfo>) {
     fun cost(id: CardId): Int = byKey[id.key]?.cost ?: 0
     fun roles(id: CardId): List<String> = byKey[id.key]?.roles.orEmpty()
     fun isSpell(id: CardId) = byKey[id.key]?.isSpell == true
+    fun info(id: CardId): CardInfo? = byKey[id.key]
     fun name(id: CardId) = byKey[id.key]?.name ?: id.key
 
     /** Detector label → card. Labels that are not card keys (towers, golemites…) map to null. */

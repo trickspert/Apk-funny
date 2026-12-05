@@ -71,7 +71,13 @@ class MainActivity : AppCompatActivity() {
             button("▶ Demo (synthetic match, no footage needed)") {
                 startActivity(Intent(this@MainActivity, ReplayActivity::class.java).putExtra(ReplayActivity.EXTRA_DEMO, true))
             }
-            button("Calibrate on a recording") { pickCalibVideo.launch(arrayOf("video/*")) }
+            button("Calibrate on a recording or screenshot") { pickCalibVideo.launch(arrayOf("video/*", "image/*")) }
+            button("Calibrate on last live snapshot") {
+                val f = java.io.File(filesDir, "snapshots/last.png")
+                if (!f.exists()) Toast.makeText(this@MainActivity, "No snapshot yet: during live, tap Snapshot in the notification", Toast.LENGTH_LONG).show()
+                else startActivity(Intent(this@MainActivity, CalibrationActivity::class.java).setData(Uri.fromFile(f)))
+            }
+            button("Teach cards (label what it couldn't name)") { startActivity(Intent(this@MainActivity, TeachActivity::class.java)) }
 
             text("Setup", 17f, bold = true)
             button("Decks") { startActivity(Intent(this@MainActivity, DeckListActivity::class.java)) }
@@ -85,6 +91,7 @@ class MainActivity : AppCompatActivity() {
             if (BuildConfig.LIVE_MODE_AVAILABLE) {
                 text("Live overlay (opt-in)", 17f, bold = true)
                 text("Using a real-time advisor in online matches likely violates the game's Terms of Service.", 12f)
+                text("Live is automatic: it finds the layout, learns your hand cards from elixir costs, spots units by health bar and counters with your deck. Overlay only: it never taps.", 12f)
                 button("Start live overlay") { startLive() }
                 button("Stop live overlay") { startService(Intent(this@MainActivity, CaptureService::class.java).setAction(CaptureService.ACTION_STOP)) }
                 button("Withdraw live opt-in") { app.settings.liveOptIn = false; refresh() }
@@ -127,7 +134,14 @@ class MainActivity : AppCompatActivity() {
         if (!Settings.canDrawOverlays(this)) {
             overlayPerm.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))); return
         }
-        // The consent token is single-use: request it every session.
-        projection.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+        // Live learning names hand cards against the active deck: make sure one is chosen.
+        val decks = app.decks.snapshot()
+        if (decks.isEmpty()) { Toast.makeText(this, "Add your deck first (Decks)", Toast.LENGTH_LONG).show(); return }
+        AlertDialog.Builder(this).setTitle("Which deck are you playing?")
+            .setItems(decks.map { it.name }.toTypedArray()) { _, i ->
+                app.settings.activeDeckId = decks[i].id
+                // The consent token is single-use: request it every session.
+                projection.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+            }.setNegativeButton("Cancel", null).show()
     }
 }

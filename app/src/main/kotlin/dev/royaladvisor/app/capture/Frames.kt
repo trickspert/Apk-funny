@@ -11,6 +11,7 @@ import dev.royaladvisor.core.vision.Detector
 import dev.royaladvisor.core.vision.RgbaFrame
 import dev.royaladvisor.core.vision.VisionEngine
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import java.io.Closeable
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -104,30 +105,86 @@ object LiveBus {
     val status = MutableStateFlow("idle")
     /** Rects (frame pixels) the overlay drew last frame; masked out before analysis (docs §9.5). */
     @Volatile var drawnRects: List<Box> = emptyList()
+    /** Draw ROI boxes + raw readings (setup check). */
+    val showRegions = MutableStateFlow(false)
+    /** Save the next analysed frame as a calibration snapshot. */
+    @Volatile var snapshotRequested = false
 }
 
 /**
  * Single-thread analysis with drop-if-busy. Frames arrive from any thread; if the worker is still on the
  * previous frame, the new one is dropped (and counted). Step mode passes blocking = true.
  */
+/** A hand card the live enroller saw but couldn't name yet. */
+class TeachHand(val clusterId: Int, val hash: Long, val patch: FloatArray, val thumb: IntArray, val w: Int, val h: Int, val costEstimate: Int?)
+
+/** An enemy unit crop the health-bar detector couldn't identify yet. */
+class TeachUnit(val id: Long, val patch: FloatArray, val hist: FloatArray, val thumb: IntArray, val w: Int, val h: Int)
+
+/** In-process store for the Teach screen. Labels go straight into the persisted calibration. */
+object TeachStore {
+    val hands = MutableStateFlow<List<TeachHand>>(emptyList())
+    val units = MutableStateFlow<List<TeachUnit>>(emptyList())
+
+    fun labelHand(item: TeachHand, card: String) {
+        val app = RoyalAdvisorApp.instance
+        app.calibration.update { c ->
+            c.copy(handTemplates = c.handTemplates + dev.royaladvisor.core.vision.HandTemplate(card, item.hash, item.patch.toList()))
+        }
+        hands.value = hands.value.filterNot { it.clusterId == item.clusterId }
+        dismissedHands += item.clusterId
+    }
+
+    fun labelUnit(item: TeachUnit, card: String) {
+        RoyalAdvisorApp.instance.calibration.update { c ->
+            c.copy(unitExemplars = c.unitExemplars + dev.royaladvisor.core.vision.UnitExemplar(card, item.patch.toList(), item.hist.toList()))
+        }
+        discardUnit(item)
+    }
+
+    fun discardUnit(item: TeachUnit) { units.value = units.value.filterNot { it.id == item.id }; dismissedUnits += item.id }
+
+    internal val dismissedHands = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+    internal val dismissedUnits = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+}
+
+/**
+ * Single-thread analysis with drop-if-busy. Frames arrive from any thread; if the worker is still on the
+ * previous frame, the new one is dropped (and counted). Step mode passes blocking = true.
+ * With [autoLearn] (live and real recordings): auto-layout, live hand learning, health-bar unit detection;
+ * everything learned is persisted to the calibration store.
+ */
 class FramePipeline(
     detector: Detector,
     private val maskRects: () -> List<Box> = { emptyList() },
     calibration: Calibration = RoyalAdvisorApp.instance.calibration.state.value,
     private val persistLearning: Boolean = true,
+    autoLearn: Boolean = false,
     private val onOutput: (AdvisorOutput, RgbaFrame) -> Unit,
 ) : Closeable {
     private val app = RoyalAdvisorApp.instance
-    val vision = VisionEngine(calibration, app.catalog, detector)
-    val core = AdvisorCore(app.catalog, app.metaDb, vision, app.decks::snapshot, detector.available)
+    val vision = VisionEngine(calibration, app.catalog, detector, autoLearn = autoLearn)
+    val core = AdvisorCore(app.catalog, app.metaDb, vision, app.decks::snapshot)
     private val worker = Executors.newSingleThreadExecutor { Thread(it, "ra-vision").apply { priority = Thread.NORM_PRIORITY + 1 } }
     private val busy = AtomicBoolean(false)
     private val dropped = AtomicLong(0)
     private var lastDigitSave = 0L
+    private var lastTeachPublish = 0L
     @Volatile private var closed = false
+    @Volatile private var pendingCalibration: Calibration? = null
+    private val calListener: kotlinx.coroutines.Job?
 
     init {
         app.settings.activeDeckId?.let { id -> app.decks.snapshot().firstOrNull { it.id == id }?.let { core.deckEngine.manualOverride = it } }
+        core.onHandLearned = { templates ->
+            if (persistLearning) app.calibration.update { c ->
+                c.copy(handTemplates = c.handTemplates + templates.filter { t -> c.handTemplates.none { it.card == t.card && it.hash == t.hash } })
+            }
+        }
+        // Labels from the Teach screen / calibration edits flow back into the running engine (applied on the worker).
+        calListener = if (persistLearning) app.appScope.launch {
+            app.calibration.state.collect { c -> if (c !== vision.calibration) pendingCalibration = c }
+        } else null
     }
 
     fun setManualDeck(id: String?) {
@@ -142,10 +199,16 @@ class FramePipeline(
         }
         val task = Runnable {
             try {
+                pendingCalibration?.let { c ->
+                    pendingCalibration = null
+                    // Keep a layout the engine found itself if the stored one is still the unverified default.
+                    val keep = vision.calibration
+                    vision.updateCalibration(if (!c.layoutCalibrated && keep.layoutCalibrated) c.copy(layout = keep.layout, elixirHue = keep.elixirHue) else c)
+                }
                 val masked = frame.masked(maskRects())
                 val out = core.process(masked, dropped.get())
                 onOutput(out, frame)
-                persistDigits(frame.tMs)
+                persist(frame.tMs)
             } catch (t: Throwable) {
                 android.util.Log.e("RA", "pipeline error", t)
             } finally { busy.set(false) }
@@ -154,8 +217,26 @@ class FramePipeline(
         return true
     }
 
-    private fun persistDigits(t: Long) {
+    private fun persist(t: Long) {
         if (!persistLearning) return
+        if (vision.layoutAutoUpdated) {
+            vision.layoutAutoUpdated = false
+            val c = vision.calibration
+            app.calibration.update { it.copy(layout = c.layout, elixirHue = c.elixirHue) }
+        }
+        if (kotlin.math.abs(t - lastTeachPublish) >= 2000) {
+            lastTeachPublish = t
+            TeachStore.hands.value = vision.enroller.clusters
+                .filter { it.label == null && it.seen >= 5 && it.id !in TeachStore.dismissedHands }
+                .map { TeachHand(it.id, it.hash, it.patch.copyOf(), it.thumb, it.thumbW, it.thumbH, it.costEstimate()) }
+            vision.healthBars?.let { hb ->
+                if (hb.unknownsChanged) {
+                    hb.unknownsChanged = false
+                    TeachStore.units.value = hb.unknowns.filter { it.id !in TeachStore.dismissedUnits }
+                        .map { TeachUnit(it.id, it.patch, it.hist, it.thumb, it.w, it.h) }
+                }
+            }
+        }
         if (kotlin.math.abs(t - lastDigitSave) < 5000) return
         lastDigitSave = t
         vision.exportDigitsIfDirty()?.let { d -> app.calibration.update { it.copy(digitTemplates = d) } }
@@ -163,6 +244,7 @@ class FramePipeline(
 
     override fun close() {
         closed = true
+        calListener?.cancel()
         worker.shutdown()
     }
 }

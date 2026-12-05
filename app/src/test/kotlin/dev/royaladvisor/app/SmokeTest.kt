@@ -75,4 +75,19 @@ class SmokeTest {
         assertEquals("knight", withSug.suggestion!!.card.key)
         assertTrue("expected elixir, opponent and suggestion rects, got ${rects.size}", rects.size >= 3)
     }
+
+    @Test fun teachScreenLabelsPersistIntoCalibration() {
+        val h = dev.royaladvisor.app.capture.TeachHand(7, 0x1234L, FloatArray(256) { (it % 7).toFloat() }, IntArray(40 * 50) { -1 }, 40, 50, 3)
+        val u = dev.royaladvisor.app.capture.TeachUnit(9L, FloatArray(144), FloatArray(12), IntArray(48 * 48) { -1 }, 48, 48)
+        dev.royaladvisor.app.capture.TeachStore.hands.value = listOf(h)
+        dev.royaladvisor.app.capture.TeachStore.units.value = listOf(u)
+        Robolectric.buildActivity(dev.royaladvisor.app.ui.TeachActivity::class.java).setup().use { assertNotNull(it.get()) }
+        dev.royaladvisor.app.capture.TeachStore.labelHand(h, "cannon")
+        dev.royaladvisor.app.capture.TeachStore.labelUnit(u, "mini_pekka")
+        val c = app.calibration.state.value
+        assertTrue(c.handTemplates.any { it.card == "cannon" && it.hash == 0x1234L })
+        assertTrue(c.unitExemplars.any { it.card == "mini_pekka" })
+        assertTrue(dev.royaladvisor.app.capture.TeachStore.hands.value.isEmpty())
+        app.calibration.reset()
+    }
 }
