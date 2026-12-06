@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <io.github.trickspert.ubuntudesk.DesktopView
+            android:id="@+id/desktop"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <HorizontalScrollView
+            android:id="@+id/extraKeys"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#E61C1C1E"
+            android:paddingStart="6dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="4dp"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/extraKeysRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- small handle at the top centre: opens the toolbar -->
+    <TextView
+        android:id="@+id/toolbarHandle"
+        android:layout_width="56dp"
+        android:layout_height="18dp"
+        android:layout_gravity="top|center_horizontal"
+        android:background="@drawable/handle_bg"
+        android:contentDescription="@string/toolbar"
+        android:gravity="center"
+        android:text="•••"
+        android:textColor="#CCFFFFFF"
+        android:textSize="10sp" />
+
+    <HorizontalScrollView
+        android:id="@+id/toolbar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="22dp"
+        android:background="@drawable/toolbar_bg"
+        android:padding="6dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button android:id="@+id/btnKeyboard" style="@style/ToolbarButton" android:text="@string/keyboard" />
+            <Button android:id="@+id/btnKeys" style="@style/ToolbarButton" android:text="@string/extra_keys" />
+            <Button android:id="@+id/btnMode" style="@style/ToolbarButton" android:text="@string/mode_trackpad" />
+            <Button android:id="@+id/btnZoom" style="@style/ToolbarButton" android:text="@string/fit_screen" />
+            <Button android:id="@+id/btnCapture" style="@style/ToolbarButton" android:text="@string/capture_mouse" />
+            <Button android:id="@+id/btnClose" style="@style/ToolbarButton" android:text="@string/minimize" />
+            <Button android:id="@+id/btnStop" style="@style/ToolbarButton" android:text="@string/stop_desktop"
+                android:textColor="#FF6B6B" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:id="@+id/statusBox"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/toolbar_bg"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <ProgressBar
+            android:id="@+id/statusProgress"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:indeterminate="true" />
+
+        <TextView
+            android:id="@+id/statusText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:maxWidth="420dp"
+            android:gravity="center"
+            android:text="@string/starting"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
+    </LinearLayout>
+</FrameLayout>

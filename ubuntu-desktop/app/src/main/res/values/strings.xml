@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ubuntu Desk</string>
+    <string name="tagline">Ubuntu 24.04 with a macOS-style desktop. Keyboard and mouse work directly.</string>
+    <string name="install">Install Ubuntu</string>
+    <string name="start">Start desktop</string>
+    <string name="open">Open desktop</string>
+    <string name="retry">Retry</string>
+    <string name="stop">Stop</string>
+    <string name="starting">Starting Ubuntu…</string>
+    <string name="settings">Settings</string>
+    <string name="resolution">Desktop resolution</string>
+    <string name="dark_mode">Dark appearance</string>
+    <string name="trackpad_setting">Touch screen works as a trackpad</string>
+    <string name="keep_screen_on">Keep the screen on in the desktop</string>
+    <string name="settings_note">Resolution and appearance apply the next time the desktop starts.</string>
+    <string name="how_to">How to use it</string>
+    <string name="help_text">• Mouse and keyboard: connect them over Bluetooth or a USB-OTG adapter. The mouse pointer, all buttons, the scroll wheel and every key go straight to Ubuntu.\n• Touch (trackpad mode): drag to move the pointer, tap to click, double-tap and hold to drag, two-finger tap or long press to right-click, two fingers to scroll, pinch to zoom.\n• Touch (direct mode): tap and drag exactly where you touch.\n• The ••• tab at the top of the desktop (or the Back button) opens the toolbar: on-screen keyboard, Esc/Ctrl/Alt/arrow keys, input mode, zoom, mouse capture.\n• Install apps in Terminal: sudo apt install &lt;name&gt;. Your phone storage is the \"Phone\" folder.</string>
+    <string name="phantom_text">Android 12 and newer may kill the desktop (\"signal 9\") when it starts many processes. If that happens: Android 14+: Settings → Developer options → enable \"Disable child process restrictions\". Android 12–13, from a computer with adb:\nadb shell \"/system/bin/device_config set_sync_disabled_for_tests persistent; /system/bin/device_config put activity_manager max_phantom_processes 2147483647; settings put global settings_enable_monitor_phantom_procs false\"</string>
+    <string name="maintenance">Maintenance</string>
+    <string name="resetup">Repair / update desktop</string>
+    <string name="delete">Delete Ubuntu</string>
+    <string name="show_log">Show log</string>
+    <string name="hide_log">Hide log</string>
+    <string name="toolbar">Toolbar</string>
+    <string name="keyboard">⌨ Keyboard</string>
+    <string name="extra_keys">Esc/Ctrl keys</string>
+    <string name="mode_trackpad">Mode: Trackpad</string>
+    <string name="mode_touch">Mode: Touch</string>
+    <string name="mode_trackpad_hint">Trackpad: drag moves the pointer, tap clicks</string>
+    <string name="mode_touch_hint">Touch: tap and drag where you touch</string>
+    <string name="fit_screen">Fit screen</string>
+    <string name="capture_mouse">Capture mouse</string>
+    <string name="capture_hint">Mouse captured (relative movement, for games). Touch the screen to release it.</string>
+    <string name="minimize">Hide</string>
+    <string name="stop_desktop">Stop Ubuntu</string>
+    <string name="paste_text">Type clipboard</string>
+    <string name="desktop_hint">Tap ••• at the top or press Back for the toolbar and keyboard</string>
+</resources>
