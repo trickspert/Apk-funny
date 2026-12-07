@@ -87,11 +87,12 @@ case $PM in
         appmenu-gtk3-module appmenu-gtk2-module
         xserver-xorg xinit x11-utils x11-xserver-utils mesa-utils dbus-x11 xdg-utils desktop-file-utils
         network-manager-gnome policykit-1-gnome xfce4-screensaver xfce4-screenshooter xfce4-taskmanager brightnessctl
-        fonts-inter gtk2-engines-murrine librsvg2-common curl ca-certificates xz-utils tar)
+        fonts-inter gtk2-engines-murrine librsvg2-common gvfs curl ca-certificates gpg xz-utils tar git)
     apt-get update || warn "package list update failed; trying with what is cached"
     # one by one on failure, so a package missing on this release does not stop the rest
-    if ! apt-get install -y "${PK[@]}"; then
-      for p in "${PK[@]}"; do apt-get install -y "$p" >/dev/null 2>&1 || warn "could not install $p"; done
+    # no "recommended" extras: they pull in whole GNOME pieces on small desktops such as Bodhi
+    if ! apt-get install -y --no-install-recommends "${PK[@]}"; then
+      for p in "${PK[@]}"; do apt-get install -y --no-install-recommends "$p" >/dev/null 2>&1 || warn "could not install $p"; done
     fi ;;
   dnf)
     PK=(xfwm4 xfce4-settings xfconf picom python3 python3-gobject python3-cairo gtk3 libwnck3 keybinder3
@@ -129,7 +130,7 @@ command -v picom >/dev/null || warn "picom is missing: glass is drawn without li
 # ---------------------------------------------------------------- web browser
 has_browser() {
   for b in firefox firefox-esr google-chrome google-chrome-stable chromium chromium-browser brave-browser \
-           microsoft-edge vivaldi epiphany librewolf zen-browser; do command -v $b >/dev/null && return 0; done
+           microsoft-edge vivaldi epiphany epiphany-browser librewolf zen-browser; do command -v $b >/dev/null && return 0; done
   for d in /var/lib/flatpak/exports/share/applications /var/lib/snapd/desktop/applications; do
     ls "$d" 2>/dev/null | grep -qiE 'firefox|chrom|brave|librewolf|zen' && return 0
   done
@@ -138,7 +139,27 @@ has_browser() {
 if ! has_browser; then
   step "Installing a web browser (Firefox)"
   case $PM in
-    apt-get) apt-get install -y firefox || apt-get install -y firefox-esr || warn "Firefox could not be installed" ;;
+    apt-get)
+      # Ubuntu 22.04+ (and Bodhi, Mint, Zorin built on it) only has a snap stub for Firefox in apt:
+      # use Mozilla's own signed apt repository instead
+      if apt-cache policy firefox 2>/dev/null | grep -q 'Candidate:.*snap'; then
+        install -d -m 0755 /etc/apt/keyrings
+        if curl -fsSL --retry 3 https://packages.mozilla.org/apt/repo-signing-key.gpg -o /etc/apt/keyrings/packages.mozilla.org.asc &&
+           gpg --show-keys --with-colons /etc/apt/keyrings/packages.mozilla.org.asc 2>/dev/null |
+             grep -q '^fpr:::::::::35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3:'; then
+          echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" \
+            > /etc/apt/sources.list.d/mozilla.list
+          printf 'Package: *\nPin: origin packages.mozilla.org\nPin-Priority: 1000\n' > /etc/apt/preferences.d/mozilla
+          apt-get update >/dev/null
+          apt-get install -y firefox || { warn "Firefox could not be installed"; rm -f /etc/apt/sources.list.d/mozilla.list; }
+        else
+          warn "Mozilla's signing key could not be fetched or checked; skipping Firefox"
+          rm -f /etc/apt/keyrings/packages.mozilla.org.asc
+        fi
+      else
+        apt-get install -y firefox || apt-get install -y firefox-esr || warn "Firefox could not be installed"
+      fi
+      has_browser || { note "installing GNOME Web instead"; apt-get install -y --no-install-recommends epiphany-browser || warn "no browser could be installed"; } ;;
     dnf) dnf install -y firefox || warn "Firefox could not be installed" ;;
     pacman) pacman -S --needed --noconfirm firefox || warn "Firefox could not be installed" ;;
     zypper) zypper --non-interactive install MozillaFirefox || warn "Firefox could not be installed" ;;
@@ -146,10 +167,14 @@ if ! has_browser; then
 fi
 
 # ---------------------------------------------------------------- theme
-fetch() { # owner/repo@rev dest
+fetch() { # owner/repo@rev dest: tarball first, git as a fallback
   local repo=${1%@*} rev=${1#*@} dest=$2
   rm -rf "$dest"; mkdir -p "$dest"
-  curl -fsSL --retry 3 "https://codeload.github.com/$repo/tar.gz/$rev" | tar -xz -C "$dest" --strip-components=1
+  curl -fsSL --retry 3 "https://codeload.github.com/$repo/tar.gz/$rev" | tar -xz -C "$dest" --strip-components=1 && return 0
+  rm -rf "$dest"; mkdir -p "$dest"
+  command -v git >/dev/null &&
+    ( cd "$dest" && git init -q && git remote add origin "https://github.com/$repo" &&
+      git fetch -q --depth 1 origin "$rev" && git checkout -q FETCH_HEAD )
 }
 if [ -d /usr/share/themes/WhiteSur-Light ] && [ -d /usr/share/icons/WhiteSur ] && [ -d /usr/share/icons/WhiteSur-cursors ]; then
   step "WhiteSur theme already installed"
@@ -159,7 +184,11 @@ else
   ok=1
   repo=${WS_GTK%@*} rev=${WS_GTK#*@}
   for v in Light Dark; do
-    if curl -fsSL --retry 3 "https://raw.githubusercontent.com/$repo/$rev/release/WhiteSur-$v.tar.xz" -o "$T/$v.tar.xz"; then
+    if ! curl -fsSL --retry 3 "https://raw.githubusercontent.com/$repo/$rev/release/WhiteSur-$v.tar.xz" -o "$T/$v.tar.xz"; then
+      [ -d "$T/gtk/release" ] || fetch "$WS_GTK" "$T/gtk"
+      cp "$T/gtk/release/WhiteSur-$v.tar.xz" "$T/$v.tar.xz" 2>/dev/null
+    fi
+    if [ -s "$T/$v.tar.xz" ]; then
       tar -xJf "$T/$v.tar.xz" -C /usr/share/themes/ || ok=0
     else ok=0; fi
   done
@@ -190,7 +219,7 @@ for f in "$(dirname "$(src picom.conf)")"/xfconf/*.xml; do install -m 0644 "$f" 
 install -m 0755 "$(src ubuntudesk-session)" "$BIN" || die "missing file: ubuntudesk-session"
 # the browser the dock puts in the Safari spot
 for d in firefox.desktop firefox_firefox.desktop org.mozilla.firefox.desktop firefox-esr.desktop google-chrome.desktop \
-         chromium.desktop chromium_chromium.desktop chromium-browser.desktop brave-browser.desktop; do
+         chromium.desktop chromium_chromium.desktop chromium-browser.desktop brave-browser.desktop org.gnome.Epiphany.desktop; do
   for dir in /usr/share/applications /var/lib/snapd/desktop/applications /var/lib/flatpak/exports/share/applications; do
     [ -f "$dir/$d" ] && { echo "$d" > "$SHARE/browser"; break 2; }
   done
@@ -242,7 +271,8 @@ echo
 echo "${G}${B}Done.${N} To use it:"
 echo "  1. Log out."
 echo "  2. On the login screen, click your name, then the ${B}gear/session button${N} and choose ${B}Ubuntu Desk${N}."
-echo "     (On Ubuntu's login screen the gear is at the bottom right after you click your name.)"
+echo "     (Ubuntu: the gear at the bottom right. Bodhi, Mint and other LightDM screens: the small"
+echo "      session icon next to your name or at the top of the screen.)"
 echo "  3. Log in. Press ${B}Super + /${N} any time for the keyboard shortcuts."
 echo "  Your normal desktop is still there: choose it again at the login screen to go back."
 echo "  If something looks wrong, the log is ~/.config/ubuntudesk/session.log"
