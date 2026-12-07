@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <io.github.trickspert.ubuntudesk.ui.LiquidBackgroundView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:maxWidth="640dp"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="56dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="32dp">
+
+            <!-- hero -->
+            <ImageView
+                android:id="@+id/heroIcon"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_gravity="center_horizontal"
+                android:contentDescription="@null"
+                android:src="@mipmap/ic_launcher" />
+
+            <TextView
+                android:id="@+id/heroTitle"
+                style="@style/HeroTitle"
+                android:layout_marginTop="12dp"
+                android:text="@string/app_name" />
+
+            <TextView
+                android:id="@+id/heroTagline"
+                style="@style/HeroTagline"
+                android:text="@string/tagline" />
+
+            <!-- status -->
+            <io.github.trickspert.ubuntudesk.ui.GlassCard
+                android:id="@+id/statusCard"
+                style="@style/Glass"
+                android:layout_marginTop="26dp">
+
+                <LinearLayout style="@style/CardBody">
+
+                    <TextView
+                        android:id="@+id/statusTitle"
+                        style="@style/GlassTitle"
+                        android:textSize="22sp" />
+
+                    <TextView
+                        android:id="@+id/statusDetail"
+                        style="@style/GlassBody"
+                        android:layout_marginTop="4dp" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone"
+                        app:trackColor="#33FFFFFF"
+                        app:trackCornerRadius="4dp"
+                        app:trackThickness="6dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/primary"
+                            style="@style/PillButton"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="@string/install" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/secondary"
+                            style="@style/PillButton.Glass"
+                            android:layout_width="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="@string/stop"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </LinearLayout>
+            </io.github.trickspert.ubuntudesk.ui.GlassCard>
+
+            <!-- Android's child-process limit (kills browser tabs) -->
+            <io.github.trickspert.ubuntudesk.ui.GlassCard
+                android:id="@+id/phantomCard"
+                style="@style/Glass"
+                android:visibility="gone">
+
+                <LinearLayout style="@style/CardBody">
+
+                    <TextView
+                        style="@style/GlassTitle"
+                        android:text="@string/phantom_title" />
+
+                    <TextView
+                        android:id="@+id/phantomWarning"
+                        style="@style/GlassBody"
+                        android:layout_marginTop="4dp"
+                        android:textIsSelectable="true" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/phantomOpen"
+                            style="@style/PillButton.Glass"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="@string/developer_options" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/phantomCopy"
+                            style="@style/PillButton.Glass"
+                            android:layout_width="0dp"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/copy_adb" />
+                    </LinearLayout>
+                </LinearLayout>
+            </io.github.trickspert.ubuntudesk.ui.GlassCard>
+
+            <!-- settings -->
+            <io.github.trickspert.ubuntudesk.ui.GlassCard style="@style/Glass">
+
+                <LinearLayout style="@style/CardBody">
+
+                    <TextView style="@style/GlassTitle" android:text="@string/settings" android:layout_marginBottom="6dp" />
+
+                    <LinearLayout
+                        android:id="@+id/resolutionRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="50dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/GlassRow"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="@string/resolution" />
+
+                        <TextView
+                            android:id="@+id/resolutionValue"
+                            style="@style/GlassBody"
+                            android:layout_width="wrap_content"
+                            android:textColor="#FF0A84FF" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/darkSwitch" style="@style/GlassSwitch" android:text="@string/dark_mode" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/keyboardSwitch" style="@style/GlassSwitch" android:text="@string/builtin_keyboard" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/trackpadSwitch" style="@style/GlassSwitch" android:text="@string/trackpad_setting" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/maximizeSwitch" style="@style/GlassSwitch" android:text="@string/maximize_setting" />
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/screenOnSwitch" style="@style/GlassSwitch" android:text="@string/keep_screen_on" />
+
+                    <TextView
+                        style="@style/GlassBody"
+                        android:layout_marginTop="4dp"
+                        android:alpha="0.7"
+                        android:text="@string/settings_note"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </io.github.trickspert.ubuntudesk.ui.GlassCard>
+
+            <!-- help -->
+            <io.github.trickspert.ubuntudesk.ui.GlassCard style="@style/Glass">
+
+                <LinearLayout style="@style/CardBody">
+
+                    <TextView style="@style/GlassTitle" android:text="@string/how_to" />
+
+                    <TextView
+                        android:id="@+id/help"
+                        style="@style/GlassBody"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="4dp"
+                        android:text="@string/help_text" />
+                </LinearLayout>
+            </io.github.trickspert.ubuntudesk.ui.GlassCard>
+
+            <!-- maintenance + log -->
+            <io.github.trickspert.ubuntudesk.ui.GlassCard style="@style/Glass">
+
+                <LinearLayout style="@style/CardBody">
+
+                    <TextView style="@style/GlassTitle" android:text="@string/maintenance" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/resetup"
+                            style="@style/PillButton.Glass"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="@string/resetup" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/delete"
+                            style="@style/PillButton.Glass"
+                            android:layout_width="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="@string/delete"
+                            android:textColor="#FFFF453A" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/logToggle"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/show_log"
+                        android:textColor="#FF0A84FF" />
+
+                    <TextView
+                        android:id="@+id/log"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/log_bg"
+                        android:fontFamily="monospace"
+                        android:padding="12dp"
+                        android:textColor="#FFE5E5EA"
+                        android:textIsSelectable="true"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </io.github.trickspert.ubuntudesk.ui.GlassCard>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>
