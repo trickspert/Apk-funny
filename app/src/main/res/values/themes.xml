@@ -1,7 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.RoyalAdvisor" parent="Theme.Material3.DayNight">
-        <item name="colorPrimary">#5B3FD6</item>
-        <item name="colorSecondary">#E0418F</item>
+    <style name="Theme.UbuntuDesk" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#FF0A84FF</item>
+        <item name="colorSecondary">#FF7A4CB0</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <style name="Theme.UbuntuDesk.Desktop" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <style name="Glass">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">16dp</item>
+    </style>
+
+    <style name="CardBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">20dp</item>
+    </style>
+
+    <style name="HeroTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:textSize">34sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:shadowColor">#59000000</item>
+        <item name="android:shadowRadius">14</item>
+        <item name="android:shadowDy">2</item>
+    </style>
+
+    <style name="HeroTagline">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center_horizontal</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">#F2FFFFFF</item>
+        <item name="android:shadowColor">#66000000</item>
+        <item name="android:shadowRadius">10</item>
+        <item name="android:shadowDy">1</item>
+    </style>
+
+    <style name="GlassTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="GlassBody">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <style name="GlassRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="GlassSwitch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">50dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="PillButton" parent="Widget.Material3.Button">
+        <item name="android:layout_height">52dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="cornerRadius">26dp</item>
+        <item name="backgroundTint">#FF0A84FF</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+    </style>
+
+    <style name="PillButton.Glass">
+        <item name="android:layout_height">46dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="backgroundTint">#29808080</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="strokeColor">#66FFFFFF</item>
+        <item name="strokeWidth">1dp</item>
     </style>
 </resources>

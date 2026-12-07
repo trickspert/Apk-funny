@@ -1,79 +1,89 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.serialization")
-    id("com.google.devtools.ksp")
+}
+
+// Optional release signing: keystore/release.properties (storeFile, storePassword, keyAlias, keyPassword)
+val signingProps = Properties().apply {
+    val f = rootProject.file("keystore/release.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
-    namespace = "dev.royaladvisor.app"
+    namespace = "io.github.trickspert.ubuntudesk"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dev.royaladvisor"
-        minSdk = 29
-        targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
-        // arm64 covers current phones; add "armeabi-v7a" for old 32-bit devices, "x86_64" for emulators.
+        applicationId = "io.github.trickspert.ubuntudesk"
+        minSdk = 26
+        // 28 on purpose: like Termux (F-Droid), so Android lets the app execute the Linux userland
+        // it unpacks into its own data directory. Sideload-only; not for Play Store.
+        targetSdk = 28
+        versionCode = 3
+        versionName = "2.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
-        buildConfigField("boolean", "DEFAULT_REPLAY_MODE", "true")
-        buildConfigField("boolean", "LIVE_MODE_AVAILABLE", "true")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
-        create("release") {
-            // Supplied by CI/env; never committed. Falls back to unsigned if absent.
-            System.getenv("RA_KEYSTORE")?.let { storeFile = file(it) }
-            storePassword = System.getenv("RA_KEYSTORE_PW")
-            keyAlias = System.getenv("RA_KEY_ALIAS")
-            keyPassword = System.getenv("RA_KEY_PW")
+        if (signingProps.isNotEmpty()) {
+            create("release") {
+                storeFile = rootProject.file(signingProps.getProperty("storeFile"))
+                storePassword = signingProps.getProperty("storePassword")
+                keyAlias = signingProps.getProperty("keyAlias")
+                keyPassword = signingProps.getProperty("keyPassword")
+            }
         }
     }
 
     buildTypes {
-        debug {
-            isMinifyEnabled = false
-            // signed with the SDK's auto-generated debug keystore (~/.android/debug.keystore)
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (System.getenv("RA_KEYSTORE") != null) signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
-    androidResources { noCompress += listOf("tflite") }
+    // proot + loader ship as lib*.so so Android installs them executable in nativeLibraryDir
+    packaging { jniLibs { useLegacyPackaging = true } }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { buildConfig = true }
-    packaging { jniLibs { useLegacyPackaging = false } }
-    lint { abortOnError = false; checkReleaseBuilds = false }
-    testOptions { unitTests { isIncludeAndroidResources = true; isReturnDefaultValues = true } }
+    testOptions { unitTests.isReturnDefaultValues = true; unitTests.isIncludeAndroidResources = true }
+    buildFeatures { buildConfig = true; viewBinding = true }
+    lint {
+        // targetSdk 28 is deliberate (see above)
+        disable += listOf("ExpiredTargetSdkVersion", "OldTargetApi")
+        abortOnError = false
+    }
 }
 
 dependencies {
-    implementation(project(":core"))
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-service:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("com.google.android.material:material:1.12.0")
-    implementation("androidx.room:room-runtime:2.6.1")
-    implementation("androidx.room:room-ktx:2.6.1")
-    ksp("androidx.room:room-compiler:2.6.1")
-    implementation("org.tensorflow:tensorflow-lite:2.16.1")
-    implementation("org.tensorflow:tensorflow-lite-gpu:2.16.1")
-    implementation("org.tensorflow:tensorflow-lite-gpu-api:2.16.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.apache.commons:commons-compress:1.27.1")
+
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.13")
-    testImplementation("androidx.test:core-ktx:1.6.1")
-    testImplementation("androidx.test.ext:junit:1.2.1")
-    // Deliberately absent: any networking, analytics or accessibility library.
+    // real org.json for parsing tests (android.jar only has stubs)
+    testImplementation("org.json:json:20240303")
+    // renders the shell to PNGs with real Android graphics (ShellRenderTest, run with -Pshots)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+}
+
+// Shell screenshots are slow (Robolectric native graphics): only with ./gradlew ... -Pshots
+tasks.withType<Test>().configureEach {
+    systemProperty("ud.shots", if (project.hasProperty("shots")) "1" else "0")
+    systemProperty("ud.shotsDir", rootProject.file("docs/screenshots").absolutePath)
+    // Robolectric fetches its Android runtime jar itself; Central rate-limits it, the mirror doesn't
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    systemProperty("robolectric.dependency.repo.id", "central-mirror")
 }

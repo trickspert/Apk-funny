@@ -1,13 +1,8 @@
 .gradle/
 build/
-*/build/
+app/build/
 local.properties
 .idea/
 *.iml
-.DS_Store
-/dist/*.apk.idsig
-keystore/*.jks
-dist/*.apk
-
-# Built-in detector (built by tools/detector, trained on third-party game screenshots: not committed)
-app/src/main/assets/detector/
+keystore/
+.kotlin/

@@ -1,70 +1,209 @@
-# RoyalAdvisor
+# Ubuntu Desk — Ubuntu 24.04 with a Liquid Glass desktop
 
-A read-only, suggestion-only analysis overlay for your own Clash Royale recordings. It never touches the game: no touch injection, no accessibility service, no memory reads, no packet capture, and no network permission. It reads pixels and draws hints.
+Ubuntu 24.04 LTS with a macOS 26/27-style **Liquid Glass** desktop, in two forms:
 
-> **Replay first.** Using a real-time advisor during online matches very likely violates Supercell's Terms of Service. Replay mode is the default. Live mode needs a typed opt-in and is labelled while it runs.
+- **Android app** (no root): installs Ubuntu inside the app and runs it full screen. Built for touch alone; a keyboard and mouse are optional.
+- **PC session** (`pc/`): the same look as a session you pick at the login screen of the Linux you already have. See [PC version](#pc-version).
 
-Design document: [`docs/RoyalAdvisor-Design.md`](docs/RoyalAdvisor-Design.md).
+![Desktop](docs/screenshots/01-desktop.png)
 
-## Project layout
-
-| Path | What |
+| | |
 |---|---|
-| `core/` | Pure Kotlin/JVM engines: vision (pHash hand matcher, self-labelling digit OCR, elixir-bar fill, IoU tracker), Kalman `ElixirTracker`, Bayesian `OpponentDeckInferencer` with cycle tracking, `DeckContextEngine`, `MatchStateMachine`, `DecisionEngine`, synthetic frame generator, demo scenario. JSON data: card catalog, 20-deck meta DB, 3 sample decks. |
-| `app/` | Android app: replay player (MediaCodec), live capture (MediaProjection), non-touchable overlay plus drag bubble, calibration screen, deck library (Room), TFLite detector loader. |
-| `scripts/verify-apk.sh` | Checks that a built APK has only the expected permissions, no accessibility/VPN components, and no game art in sources. |
+| ![Control Center](docs/screenshots/04-control-center.png) | ![Spotlight](docs/screenshots/03-spotlight.png) |
+| ![Apps](docs/screenshots/06-apps.png) | ![Mission Control](docs/screenshots/07-mission-control.png) |
+| ![Notification Center](docs/screenshots/10-notification-center.png) | ![Dark, tinted glass](docs/screenshots/05-control-center-dark-tinted.png) |
+
+These pictures are rendered by `ShellRenderTest`: the app's real shell code is drawn over a real frame of the Linux session, using app data captured from the real guest agent. They were not taken on a phone.
+
+## What you get (Android)
+
+The menu bar, Dock, Spotlight, Control Center and the rest are drawn by the Android app itself. They are Liquid Glass surfaces: a blurred, lens-bent copy of the desktop behind them, a tint, a sheen and a light rim, all animated with springs. Linux draws only the windows.
+
+- **Menu bar:** the active app's name and its real menus (File, Edit, View…), read from the app over D-Bus. On the right are the keyboard, Wi-Fi, battery, Spotlight and Control Center buttons, and the date and time.
+- **Dock:** magnifies under the finger or mouse, bounces while an app launches, and shows dots for running apps. Long-press an icon for its windows, New Window, Keep in Dock, Hide and Quit. Auto-hide is optional.
+- **Spotlight** (tap 🔍 or press ⌘/Ctrl+Space) searches apps, files, actions and the open app's menu items. It also works as a calculator (`2^10`, `15%*80`, `sqrt(2)`) and searches the web.
+- **Apps view:** search, categories, paged grid.
+- **Mission Control:** swipe up with three fingers, or press Ctrl+↑. Windows fly into a grid; tap one to bring it forward, or flick it up to close it.
+- **Control Center:** Wi-Fi, keyboard, Dark Mode, touch/trackpad, brightness, a **Liquid Glass Clear ↔ Tinted** slider (as in macOS 27), screenshot, Fit Screen, "Open Windows Full Size", auto-hide Dock, Restart, Leave, Shut Down.
+- **Notifications:** Linux apps' notifications appear as glass banners with action buttons. Tapping the clock opens Notification Center, with the calendar and history.
+- **Built-in glass keyboard** with a row of esc, tab, ctrl, alt, ⌘, arrows and paste. Modifier keys are sticky, letters show previews, and sliding on the space bar moves the cursor.
+- **Apps:** Firefox (from Mozilla's APT repository), Thunar, xfce4-terminal, Mousepad, Ristretto, Engrampa, Galculator and Task Manager. `sudo apt install …` adds more. The internet works over Wi-Fi or mobile data; Android's DNS servers are passed to Linux.
+- **Accounts:** you are user `user` (password `ubuntu`), with password-less sudo. Phone storage is at `/sdcard` and appears as **Phone** in Files.
+- The wallpapers and icons are original or open source. No Apple logos or wallpapers are included.
+
+## Install (Android)
+
+1. Copy `dist/UbuntuDesk-2.1.0-debug.apk` to the phone and open it. Allow "install unknown apps".
+   - Play Protect may warn that the app targets an old Android version. This is deliberate: see below.
+2. Open **Ubuntu Desk** and tap **Install**.
+   - It downloads Ubuntu Base (~30 MB) and the desktop (~500 MB), and needs about 2.5 GB free. Use Wi-Fi.
+   - Setup takes 10–30 minutes.
+   - Updating from 1.0 runs a short upgrade step the first time you start the desktop.
+3. Tap **Start desktop**.
+
+Supported: Android 8.0+ (API 26), on arm64 phones or tablets and x86_64 emulators or Chromebooks.
+
+## Controls (touch first)
+
+| Gesture | Action |
+|---|---|
+| Tap | Click where you tap. |
+| Drag on a title bar | Move the window. |
+| Drag elsewhere | Scroll, with momentum. |
+| Tap, then drag | Select text or drag files. |
+| Long press, or two-finger tap | Right-click. |
+| Pinch / two-finger drag | Zoom / pan or scroll. |
+| Three-finger swipe up | Mission Control. |
+| Three-finger tap | Middle click. |
+| Back | Hide the keyboard, then close any open panel. Press twice to leave. |
+
+**Trackpad mode** (in Control Center) moves a cursor instead, like a laptop trackpad. A USB/Bluetooth mouse and keyboard work as usual. Keyboard shortcuts: ⌘/Ctrl+Space for Spotlight, Ctrl+↑ for Mission Control, Esc to close panels. The clipboard is shared with Android.
+
+## Firefox "Gah. Your tab just crashed."
+
+Two things kill Firefox's tab process on a phone. On Android 12 and later, Android kills an app's child processes past a small limit (the "phantom process killer"), and every Linux process counts. When memory runs low, Android's low-memory killer also picks the biggest process, which is usually the tab.
+
+**What 2.1 changes.** The 2.0 settings never reached Firefox: it ignores prefs files in its install folder (checked with Firefox 162). From 2.1:
+
+- The settings are an **enterprise policy** (`/etc/firefox/policies/policies.json`), which Firefox reads. They limit processes, cache and history, and drop the preloaded New Tab page.
+- Firefox starts through `/usr/local/bin/firefox`. It sets `MOZ_FORCE_DISABLE_FISSION=1`, which turns off one-process-per-site, and keeps Firefox's messages in `/tmp/firefox.log`.
+- Firefox opens on a light local start page, with no extra "privileged" New Tab process.
+- The session no longer starts the desktop widgets, disk monitors, file-metadata or accessibility services.
+
+Measured on the test host under the same proot: Firefox went from 4 child processes to 2 (one tab process and one utility process), and the session from about 18 processes to 10. The app re-runs the desktop setup on its first start after the update.
+
+For a full fix, also turn the limit off once:
+
+- **Android 14+:** Developer options → **Disable child process restrictions**.
+- **Android 12L/13**, from a PC:
+  `adb shell "settings put global settings_enable_monitor_phantom_procs false"`
+- **Android 12:**
+  `adb shell device_config put activity_manager max_phantom_processes 2147483647`
+
+If a tab still crashes, `/tmp/firefox.log` (open it in Mousepad) shows why.
+
+## Samsung DeX and external monitors
+
+- **Sharp picture.** The Linux screen follows the app's window. In DeX it uses the monitor's own pixels (up to 2560 px wide) instead of the phone screen's shape, and it re-fits when you resize or maximise the DeX window. This uses the RFB SetDesktopSize message, which TigerVNC turns into a RandR resize.
+- **Free windows.** The app is landscape-only on a phone, but any shape in DeX. It keeps running when moved between the phone and the monitor.
+- **Keyboard.** The Windows/⌘ key, Alt+Tab, Esc and ⌘Space are requested from DeX so they reach Linux instead of the DeX start menu. With a real keyboard attached, the on-screen keyboard stays hidden.
+- The mouse works as on a PC: hover magnifies the Dock, right-click, and the wheel scrolls.
+
+## PC version
+
+A login-screen session for a Linux PC or laptop you already have. It doesn't replace your desktop and doesn't need a separate partition: you choose **Ubuntu Desk** or your usual desktop each time you log in.
+
+![PC desktop with picom blur](docs/screenshots/pc-01-desktop.png)
+
+| | |
+|---|---|
+| ![Spotlight on PC](docs/screenshots/pc-02-spotlight.png) | ![Apps on PC](docs/screenshots/pc-03-apps.png) |
+
+![Dark Mode and Control Center on PC](docs/screenshots/pc-04-dark-control-center.png)
+
+These were taken from the real session running in a test VM (Ubuntu 24.04, TigerVNC). They are not from a laptop.
+
+**Install.** Download `dist/UbuntuDesk-PC-installer.sh`, then in a terminal run:
+
+```sh
+bash UbuntuDesk-PC-installer.sh            # asks for your password
+```
+
+Then log out, click your name, pick **Ubuntu Desk** from the gear/session button, and log in. To remove it, run `bash UbuntuDesk-PC-installer.sh --uninstall`.
+
+**What the installer does.**
+
+- Installs xfwm4 (window manager), picom (blur), Python GTK, Wnck and Keybinder, the app-menu module, nm-applet and a polkit agent.
+- Installs the WhiteSur theme (pinned commits) and Firefox if no browser is found.
+- Copies the session to `/usr/share/ubuntudesk-pc`, `/usr/local/bin/ubuntudesk-session` and `/usr/share/xsessions/ubuntudesk.desktop`.
+- Supports apt (Ubuntu, Mint, Pop!_OS, Debian, Zorin), dnf (Fedora), pacman (Arch, Manjaro) and zypper (openSUSE). Only apt was tested.
+
+**Your other desktop is untouched.** Window-manager and theme settings live in `~/.config/ubuntudesk/` (its own xfconf store). Apps keep their normal settings, so Firefox keeps your profile.
+
+**What you get.**
+
+- Menu bar with the active app's real menus (global menu).
+- Dock with magnification, bounce and right-click menus.
+- Spotlight: apps, files, actions, menu items, maths and web.
+- Apps grid, Mission Control, Control Center (Wi-Fi via NetworkManager, Bluetooth, volume, brightness, Dark Mode, Liquid Glass slider), notification banners and Notification Center.
+- Full keyboard support: press **Super + /** for the shortcut list. Super is the Windows key.
+
+**Glass.**
+
+- With a real GPU, picom blurs whatever is behind the menu bar, Dock and panels.
+- With software OpenGL (virtual machines, missing drivers), picom's GL windows can stop updating. In that case the session uses xfwm4's compositor and draws the glass from a blurred wallpaper.
+- To force a mode, set `UD_COMPOSITOR=picom-glx|picom-xrender|xfwm4|none` in `~/.config/ubuntudesk/session.conf`. For HiDPI screens, add `UD_SCALE=2` there.
+
+**Needs X11.**
+
+- The session is an X11 session. Login screens that only start Wayland sessions won't list it.
+- The installer checks GDM. If GDM can't start X11, it offers to switch to LightDM (`--lightdm` does it without asking).
+- From a text console you can always run `startx /usr/local/bin/ubuntudesk-session`.
+
+**If something looks wrong**, the log is `~/.config/ubuntudesk/session.log`. If the shell crashes, the session restarts it, so you aren't thrown back to the login screen.
+
+**Rebuild the installer** after changing `pc/` or the agent: `pc/build-installer.sh`.
+
+## Known limitations
+
+- Android keeps some key combinations for itself on some devices, such as Meta/Search and Alt+Tab.
+- There is no GPU acceleration: rendering is software through a local VNC framebuffer. Video and 3D are slow.
+- There is no sound yet.
+- proot is a ptrace-based sandbox. It is slower than native Linux, and it can't run snaps, systemd services, Docker or kernel modules.
+- Firefox, the theme and the icons are downloaded on the device during setup. If a download fails, the desktop still works with a default look; **Repair / update** retries it.
+
+## Why targetSdk 28
+
+Since Android 10, apps that target API 29+ may not execute files from their own data directory, and running Ubuntu's programs is exactly that. Like Termux on F-Droid, this app targets API 28. Play Protect may therefore warn about an "app built for an older version of Android". The app can't be published on Google Play this way.
+
+## How it works
+
+```
+MainActivity ── LinuxService (foreground)
+                 ├─ RootfsInstaller: download Ubuntu Base 24.04.5 (SHA-256 pinned) → TarExtractor
+                 ├─ proot (lib/*/libproot.so, built from termux/proot)  -0  setup-desktop.sh   [first run / upgrade]
+                 └─ proot --change-id=1000:1000  start-desktop.sh → Xvnc (Unix socket) + xfwm4 + ud-agent.py
+DesktopActivity
+ ├─ DesktopView  ── RfbClient (own RFB 3.8 client) ── rootfs/tmp/.ud/vnc.sock      (the windows)
+ └─ ShellView    ── AgentClient (JSON lines)       ── rootfs/tmp/.ud/agent.sock    (menu bar, Dock, Spotlight…)
+```
+
+- The VNC server and the agent listen only on Unix sockets inside the app's data folder. Nothing listens on the network.
+- `ud-agent.py` runs in Linux. It reports windows, apps, icons, the active app's menus (through the GTK/DBusMenu exports) and notifications (it is the `org.freedesktop.Notifications` server). It also runs commands: activate, close, launch, menu click and search.
+- Liquid Glass: the framebuffer is shrunk and box-blurred on a background thread into two blur levels. `GlassPainter` draws each surface from them, lens-bent at the edges, with tint, sheen and a rim light. Motion uses springs (`ui/Motion.kt`).
+- The setup script is idempotent, with stage markers in `/var/lib/ubuntudesk/`. The app re-runs it when its version (`SETUP_VERSION`) changes.
 
 ## Build
 
-You need JDK 17+ and an Android SDK with platform 34 and build-tools 34.0.0.
+Requirements: JDK 17, the Android SDK (platform 34), and NDK r27c (only needed to rebuild proot).
 
-```bash
-echo "sdk.dir=$ANDROID_HOME" > local.properties
-./gradlew :core:test                 # 39 JVM tests
-./gradlew :app:testDebugUnitTest     # 6 Robolectric smoke tests
-./gradlew :app:assembleDebug         # app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:bundleRelease         # .aab; set RA_KEYSTORE, RA_KEYSTORE_PW, RA_KEY_ALIAS, RA_KEY_PW to sign
-./scripts/verify-apk.sh
+```sh
+# optional: rebuild proot (the binaries are already in app/src/main/jniLibs)
+git clone https://github.com/termux/proot && git -C proot checkout c0b2d098   # commit used for the shipped binaries
+curl -LO https://www.samba.org/ftp/talloc/talloc-2.4.2.tar.gz && tar xf talloc-2.4.2.tar.gz
+NDK=/path/to/android-ndk-r27c PROOT_SRC=$PWD/proot TALLOC_SRC=$PWD/talloc-2.4.2 \
+  native/build-proot.sh app/src/main/jniLibs     # needs make, gawk
+
+./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest      # JVM unit tests
+./gradlew :app:testDebugUnitTest --tests '*ShellRenderTest*' -Pshots   # re-render docs/screenshots
 ```
 
-## Live overlay (automatic)
+For a release build, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `keystore/release.properties`; otherwise the debug key is used.
 
-After the typed opt-in, pick the deck you're playing and grant screen capture. Then it works on its own:
+### Host test harness
 
-- **Layout:** if you never calibrated, it finds the elixir bar and builds the hand-slot layout from it (`source: auto:elixir-bar`).
-- **Your hand:** it groups the card images it sees in each slot. Every time a card leaves your hand it measures the elixir drop, which is the card's cost, and names the card against your deck. Cards with a unique cost in your deck get named automatically. When only one is left, it's named by elimination. Cost ties (two 4-elixir cards, for example) show "learning…". Label them once in **Teach cards** and they're remembered from then on.
-- **Enemy units and spells:** the built-in detector names them on the arena (side comes from the health-bar colour). Without a model they're found by their red health bars instead. Unidentified ones show as "enemy ?" boxes and still trigger generic defence advice. Label a few in **Teach cards** and they're recognized after that.
-- **Counters:** generated for every card in the catalog from its traits (air, hits-air, targets, splash, swarm, tank, tank-killer, building), plus elixir trade and your card levels (set in the deck editor). Hand-written deck rules still take priority.
-- **Notification actions:** *Panels* cycles the panels, *Regions* draws the detected boxes so you can check the layout, *Snapshot* saves the current frame. Main → *Calibrate on last live snapshot* lets you fix boxes by hand (*Auto-find* runs the same detection).
+`tools/host-test.sh` runs the same guest scripts on an x86_64 Linux host with a static proot (`native/build-proot.sh --host-static`). Use it to check setup and the desktop without a phone:
 
-It never taps or plays a card: what you do with a hint is up to you.
-
-## Using it
-
-1. **Demo.** Main screen → *Demo (synthetic match)*. It needs no footage and no model. A scripted enemy unit walks to your tower, and the Log Bait sample deck gets a "Knight 4-tile pull" suggestion. This exercises the whole pipeline.
-2. **Record** one of your own matches with the system screen recorder.
-3. **Calibrate.** *Calibrate on a recording*, then for each ROI drag boxes for the arena, the 4 hand slots, the next card, the elixir bar and digit, the timer and the 6 tower bars. *Capture hand* assigns the visible cards (do this on 2–3 frames so all 8 cards get captured). *Learn colours* reads the elixir and bar hues. Tap *Save*.
-4. **Decks.** Three sample decks are seeded on first run. Add your own (8 cards, win condition, counters as JSON).
-5. **Replay.** *Open recording* plays the video with the overlay drawn in-app: elixir bar and regen, opponent panel, and the suggestion ghost, arrow and reason. You can pause, step, change speed and force the deck.
-6. **Detector.** The APK ships a built-in YOLOv8n unit/spell detector (105 cards, see below). To use your own instead, import `model.tflite` (YOLOv8-style output `[1, 4+C, N]`, float32, NHWC or NCHW input) and then `labels.txt` (one card key per line, e.g. `hog_rider`). *Remove imported model* switches back to the built-in one.
-
-Digit OCR needs no setup. It labels itself from the elixir bar during the first seconds of a match.
-
-## Built-in detector
-
-`tools/detector/` rebuilds it from the public [Clash-Royale-Detection-Dataset](https://github.com/wty-yy/Clash-Royale-Detection-Dataset) (MIT, by wty-yy / KataCR):
-
-```bash
-python3 tools/detector/build_dataset.py --src <dataset clone> --out ds --synthetic 6000   # real frames + sprite composites
-python3 tools/detector/train.py --data ds/data.yaml --weights yolov8n.pt --epochs 20 --out runs/v1   # needs ultralytics, litert-torch
-python3 tools/detector/check_tflite.py --model runs/v1/export/model.tflite --labels runs/v1/export/labels.txt --images ds/images/val
-cp runs/v1/export/{model.tflite,labels.txt} app/src/main/assets/detector/
+```sh
+tools/host-test.sh ./proot ./loader ubuntu-base-24.04.5-base-amd64.tar.gz /tmp/ud setup
+UD_WIDTH=1600 UD_HEIGHT=900 tools/host-test.sh ./proot ./loader x /tmp/ud userstart   # VNC on 127.0.0.1:5901
+VNC_PORT=5901 ./gradlew :app:testDebugUnitTest --tests '*RfbLiveTest*'                 # drive it with the app's client
 ```
 
-- **Classes:** they are card keys. Units shared by several cards map to the most common card, e.g. `goblin` to `goblins` and `skeleton` to `skeletons`. 13 newer cards have no training data and are never detected: `berserker`, `boss_bandit`, `goblin_curse`, `goblin_demolisher`, `goblin_gang`, `goblin_machine`, `goblinstein`, `minion_horde`, `rune_giant`, `skeleton_army`, `suspicious_bush`, `three_musketeers`, `void`.
-- **Not in git:** the dataset and the model are not committed (`app/src/main/assets/detector/` is ignored). An APK built from a clean checkout has no built-in model and falls back to health-bar detection.
-- **Arena box:** the model was trained on the arena crop `(0.021, 0.073, 0.960, 0.700)` of a 2.16 height/width screen, which is the app's default arena. Recalibrate the arena if your screen differs a lot.
+## Credits
 
-## Values that are not verified
-
-Elixir regen timings, the double-elixir start, card costs, the 18×32 arena grid and the default ROI fractions come from general game knowledge. They were not measured. Each one sits in `GameConstants.kt`, `cards.json` or the calibration and is marked `unverified` until you calibrate.
+- [proot](https://github.com/termux/proot) (GPL-2.0) and [talloc](https://talloc.samba.org) (LGPL-3.0).
+- Ubuntu Base, XFCE (xfwm4, Thunar), TigerVNC.
+- [WhiteSur](https://github.com/vinceliuice) GTK, icon and cursor themes (GPL-3.0), downloaded at setup time.
+- The wallpapers and the app icon are original, generated by `tools/make_silk.py` and `tools/make_assets.py`.
