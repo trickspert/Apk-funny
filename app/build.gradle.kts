@@ -21,8 +21,8 @@ android {
         // 28 on purpose: like Termux (F-Droid), so Android lets the app execute the Linux userland
         // it unpacks into its own data directory. Sideload-only; not for Play Store.
         targetSdk = 28
-        versionCode = 2
-        versionName = "2.0.0"
+        versionCode = 3
+        versionName = "2.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

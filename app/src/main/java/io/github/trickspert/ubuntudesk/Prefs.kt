@@ -64,17 +64,37 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("seen_hint", false)
         set(v) = sp.edit().putBoolean("seen_hint", v).apply()
 
-    /** Desktop size in pixels for the current device, landscape. */
+    /**
+     * Desktop size in pixels for the first start. Uses the size of the window the desktop last had
+     * (on Samsung DeX or an external display that is the monitor, not the phone), else the phone
+     * screen in landscape. Once connected, the desktop follows the window ([desktopSizeFor]).
+     */
     fun desktopSize(): Pair<Int, Int> {
+        val lw = sp.getInt("last_view_w", 0); val lh = sp.getInt("last_view_h", 0)
+        if (lw >= 320 && lh >= 240) return desktopSizeFor(lw, lh, sp.getBoolean("last_view_desk", false))
+        val (long, short) = screenLandscape()
+        return desktopSizeFor(long, short, false)
+    }
+
+    /** Remembers the desktop window size in pixels (and whether it was on a desktop monitor). */
+    fun rememberViewSize(w: Int, h: Int, desk: Boolean) {
+        sp.edit().putInt("last_view_w", w).putInt("last_view_h", h).putBoolean("last_view_desk", desk).apply()
+    }
+
+    /**
+     * Desktop size for a window of [viewW]x[viewH] pixels. A fixed resolution keeps its value;
+     * "native" is the window's pixels; "auto" scales a phone or tablet down for readable text, but
+     * on a desktop monitor ([desk]: Samsung DeX, external display) it is the window's own pixels,
+     * so everything is sharp (capped at 2560 px).
+     */
+    fun desktopSizeFor(viewW: Int, viewH: Int, desk: Boolean): Pair<Int, Int> {
         resolution.split('x').let { p ->
             if (p.size == 2) {
                 val w = p[0].toIntOrNull(); val h = p[1].toIntOrNull()
                 if (w != null && h != null && w >= 640 && h >= 480) return even(w) to even(h)
             }
         }
-        val (long, short) = screenLandscape()
-        if (resolution == "native") return even(long) to even(short)
-        return autoSize(long, short, isTablet())
+        return sizeFor(viewW, viewH, resolution, desk, isTablet())
     }
 
     /**
@@ -83,7 +103,7 @@ class Prefs(context: Context) {
      * values once it is laid out; these are for the first frames.
      */
     fun initialMargins(desktopWidth: Int): Pair<Int, Int> {
-        val (long, _) = screenLandscape()
+        val long = sp.getInt("last_view_w", 0).takeIf { it >= 320 } ?: screenLandscape().first
         val k = desktopWidth.toFloat() / max(1, long)
         val d = app.resources.displayMetrics.density
         val dockDp = if (app.resources.configuration.smallestScreenWidthDp < 700) 76f else 82f
@@ -106,6 +126,19 @@ class Prefs(context: Context) {
 
     companion object {
         private fun even(v: Int) = v and 1.inv()
+
+        /** [desktopSizeFor] without a fixed resolution: pure, for tests. */
+        fun sizeFor(viewW: Int, viewH: Int, mode: String, desk: Boolean, tablet: Boolean): Pair<Int, Int> {
+            val long = max(viewW, viewH); val short = min(viewW, viewH)
+            val (l, sh) = when {
+                mode == "native" || desk -> {
+                    val k = max(1.0, long / 2560.0)
+                    even((long / k).roundToInt()) to even((short / k).roundToInt())
+                }
+                else -> autoSize(long, short, tablet)
+            }
+            return if (viewW >= viewH) l to sh else sh to l
+        }
 
         /** Keeps the screen's aspect ratio and aims for a short side of 720 (phone) / 900 (tablet) px. */
         fun autoSize(long: Int, short: Int, tablet: Boolean): Pair<Int, Int> {

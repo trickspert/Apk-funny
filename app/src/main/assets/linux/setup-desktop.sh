@@ -76,7 +76,7 @@ PKGS=(
   # window manager, desktop background, settings, apps
   xfwm4 xfdesktop4 xfce4-settings xfconf xfce4-taskmanager xfce4-screenshooter
   thunar thunar-archive-plugin xfce4-terminal mousepad ristretto engrampa
-  galculator conky-all gvfs
+  galculator gvfs
   # Ubuntu Desk agent (talks to the Android shell): Python + GTK + window list
   python3 python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0
   # apps export their menus to the Android menu bar
@@ -323,48 +323,212 @@ text/html=$BROWSER_DESKTOP
 application/xhtml+xml=$BROWSER_DESKTOP
 EOF
 fi
-# Firefox defaults for a phone. Android 12+ kills an app's child processes beyond a small limit
-# (the "phantom process killer"), which shows up as "Gah. Your tab just crashed." Keep Firefox to a
-# handful of processes, with no GPU, network or media helper processes and no crash reporter.
-for d in /usr/lib/firefox /usr/lib/firefox-esr; do
-  [ -d "$d" ] || continue
-  mkdir -p "$d/defaults/pref"
-  cat > "$d/defaults/pref/ubuntudesk.js" <<'EOF'
-// Ubuntu Desk: rewritten by setup
-pref("fission.autostart", false);
-pref("fission.webContentIsolationStrategy", 0);
-pref("dom.ipc.processCount", 1);
-pref("dom.ipc.processCount.webIsolated", 1);
-pref("dom.ipc.processCount.extension", 1);
-pref("dom.ipc.keepProcessesAlive.web", 0);
-pref("dom.ipc.processPrelaunch.enabled", false);
-pref("dom.ipc.forkserver.enable", false);
-pref("browser.tabs.remote.separatePrivilegedContentProcess", false);
-pref("browser.tabs.remote.separatePrivilegedMozillaWebContentProcess", false);
-pref("browser.tabs.remote.separateFileUriProcess", false);
-pref("extensions.webextensions.remote", false);
-pref("network.process.enabled", false);
-pref("media.rdd-process.enabled", false);
-pref("media.utility-process.enabled", false);
-pref("layers.gpu-process.enabled", false);
-pref("gfx.webrender.software", true);
-pref("layers.acceleration.disabled", true);
-pref("security.sandbox.content.level", 0);
-pref("browser.tabs.crashReporting.sendReport", false);
-pref("browser.crashReports.unsubmittedCheck.enabled", false);
-pref("datareporting.healthreport.uploadEnabled", false);
-pref("toolkit.telemetry.enabled", false);
-pref("browser.aboutwelcome.enabled", false);
-pref("browser.startup.homepage_override.mstone", "ignore");
-pref("datareporting.policy.firstRunURL", "");
-pref("browser.sessionstore.resume_from_crash", true);
-pref("general.smoothScroll", true);
-pref("apz.gtk.kinetic_scroll.enabled", true);
-pref("widget.gtk.global-menu.enabled", true);
-pref("browser.cache.memory.capacity", 65536);
-pref("browser.sessionhistory.max_total_viewers", 0);
+# Firefox for a phone. Android 12+ kills an app's child processes beyond a small limit (the
+# "phantom process killer"), and the low-memory killer picks the biggest process: both show up as
+# "Gah. Your tab just crashed." Keep Firefox to few, small processes.
+# Settings go in an enterprise policy: Firefox ignores prefs files in its install folder (checked
+# with Firefox 162). Fission (one process per site) can only be turned off from the environment,
+# which the launcher below does.
+for d in /usr/lib/firefox /usr/lib/firefox-esr; do rm -f "$d/defaults/pref/ubuntudesk.js"; done
+mkdir -p /etc/firefox/policies /etc/firefox-esr/policies
+cat > /etc/firefox/policies/policies.json <<'EOF'
+{
+  "policies": {
+    "NewTabPage": false,
+    "Homepage": {
+      "URL": "file:///usr/share/ubuntudesk/start.html",
+      "StartPage": "homepage"
+    },
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "UserMessaging": {
+      "ExtensionRecommendations": false,
+      "FeatureRecommendations": false,
+      "SkipOnboarding": true,
+      "MoreFromMozilla": false
+    },
+    "Preferences": {
+      "dom.ipc.processCount": {
+        "Value": 1,
+        "Status": "default"
+      },
+      "dom.ipc.processCount.webIsolated": {
+        "Value": 1,
+        "Status": "default"
+      },
+      "dom.ipc.processCount.extension": {
+        "Value": 1,
+        "Status": "default"
+      },
+      "dom.ipc.processCount.privilegedabout": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "dom.ipc.processCount.file": {
+        "Value": 1,
+        "Status": "default"
+      },
+      "dom.ipc.keepProcessesAlive.web": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "dom.ipc.keepProcessesAlive.privilegedabout": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "dom.ipc.keepProcessesAlive.extension": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "dom.ipc.processPrelaunch.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "dom.ipc.processPrelaunch.fission.number": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "dom.ipc.forkserver.enable": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.tabs.remote.separatePrivilegedContentProcess": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.tabs.remote.separatePrivilegedMozillaWebContentProcess": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.tabs.remote.separateFileUriProcess": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.newtabpage.preload": {
+        "Value": false,
+        "Status": "default"
+      },
+      "extensions.webextensions.remote": {
+        "Value": false,
+        "Status": "default"
+      },
+      "network.process.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "media.rdd-process.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "media.utility-process.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "layers.gpu-process.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "gfx.webrender.software": {
+        "Value": true,
+        "Status": "default"
+      },
+      "layers.acceleration.disabled": {
+        "Value": true,
+        "Status": "default"
+      },
+      "browser.ml.enable": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.ml.chat.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "accessibility.force_disabled": {
+        "Value": 1,
+        "Status": "default"
+      },
+      "browser.cache.memory.capacity": {
+        "Value": 65536,
+        "Status": "default"
+      },
+      "browser.cache.disk.capacity": {
+        "Value": 262144,
+        "Status": "default"
+      },
+      "browser.sessionhistory.max_total_viewers": {
+        "Value": 0,
+        "Status": "default"
+      },
+      "browser.sessionhistory.max_entries": {
+        "Value": 15,
+        "Status": "default"
+      },
+      "browser.tabs.unloadOnLowMemory": {
+        "Value": true,
+        "Status": "default"
+      },
+      "browser.sessionstore.resume_from_crash": {
+        "Value": true,
+        "Status": "default"
+      },
+      "browser.tabs.crashReporting.sendReport": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.crashReports.unsubmittedCheck.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.aboutwelcome.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "browser.startup.homepage_override.mstone": {
+        "Value": "ignore",
+        "Status": "default"
+      },
+      "browser.toolbars.bookmarks.visibility": {
+        "Value": "never",
+        "Status": "default"
+      },
+      "general.smoothScroll": {
+        "Value": true,
+        "Status": "default"
+      },
+      "widget.gtk.global-menu.enabled": {
+        "Value": true,
+        "Status": "default"
+      }
+    }
+  }
+}
 EOF
-done
+cp -f /etc/firefox/policies/policies.json /etc/firefox-esr/policies/policies.json
+
+# Firefox launcher: the same environment wherever Firefox is started from, and a log of each run
+if [ -x /usr/lib/firefox/firefox ]; then
+  cat > /usr/local/bin/firefox <<'EOF'
+#!/bin/sh
+# Ubuntu Desk: runs Firefox with proot-safe settings and keeps its messages for diagnostics.
+export MOZ_FAKE_NO_SANDBOX=1 MOZ_DISABLE_CONTENT_SANDBOX=1 MOZ_DISABLE_GMP_SANDBOX=1 \
+       MOZ_DISABLE_RDD_SANDBOX=1 MOZ_DISABLE_SOCKET_PROCESS_SANDBOX=1 MOZ_DISABLE_UTILITY_SANDBOX=1 \
+       MOZ_CRASHREPORTER_DISABLE=1 MOZ_USE_XINPUT2=1 NO_AT_BRIDGE=1 GTK_A11Y=none LIBGL_ALWAYS_SOFTWARE=1 \
+       MOZ_FORCE_DISABLE_FISSION=1
+LOG=/tmp/firefox.log
+[ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 2000000 ] && mv -f "$LOG" "$LOG.old"
+echo "=== $(date '+%F %T') firefox $*" >> "$LOG"
+exec /usr/lib/firefox/firefox "$@" >> "$LOG" 2>&1
+EOF
+  chmod 0755 /usr/local/bin/firefox
+  # the menu entry should go through the launcher too
+  sed -i 's#^Exec=/usr/lib/firefox/firefox#Exec=firefox#' /usr/share/applications/firefox.desktop 2>/dev/null
+else
+  rm -f /usr/local/bin/firefox
+fi
 
 cat > "$SKEL/Documents/Welcome.txt" <<'EOF'
 Welcome to Ubuntu Desk.
@@ -374,13 +538,14 @@ Touch only (no keyboard or mouse needed):
   drag a window's title bar to move it, drag anywhere else to scroll,
   tap-then-drag to select text or drag files, pinch to zoom.
   The keyboard key in the menu bar opens the built-in keyboard.
-  Swipe down from the top-right corner for Control Center,
-  tap the grid icon in the dock for all apps, the magnifier for Spotlight.
+  Tap the switches icon at the top right for Control Center, the clock for
+  notifications and the calendar, the grid icon in the dock for all apps,
+  and the magnifier for Spotlight. Swipe up with three fingers for Mission Control.
 
 Mouse and keyboard also work: plug in (USB-OTG) or pair over Bluetooth.
 
-Weather location for the desktop widget:
-  echo CITY=Berlin > ~/.config/ubuntudesk/weather.conf   (add UNITS=F for Fahrenheit)
+If a Firefox tab crashes: see "Firefox tab crashes" on the app's start screen.
+Firefox's own messages are kept in /tmp/firefox.log.
 Install more software in the Terminal:  sudo apt install <package>
 Your phone storage is at /sdcard ("Phone" in the file manager).
 The password of "user" is: ubuntu  (sudo does not ask for it).
@@ -431,6 +596,6 @@ chown -R 1000:1000 /home/user 2>/dev/null
 grep -q 'file:///sdcard' /home/user/.config/gtk-3.0/bookmarks 2>/dev/null \
   || echo 'file:///sdcard Phone' >> /home/user/.config/gtk-3.0/bookmarks
 
-echo "ubuntudesk-setup 6" > "$STATE/setup-complete"
+echo "ubuntudesk-setup 7" > "$STATE/setup-complete"
 step "Setup complete"
 exit 0

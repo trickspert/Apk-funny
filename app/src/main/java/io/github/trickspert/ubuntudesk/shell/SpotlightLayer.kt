@@ -185,7 +185,7 @@ class SpotlightLayer(s: ShellView) : Layer(s) {
         rebuild()
         t.to(1f, 340, Ease.emphasized)
         grow.snap(0f)
-        if (!s.host.keyboardVisible && s.host.touchMode) s.host.toggleKeyboard(true)
+        if (!s.host.keyboardVisible && s.host.touchMode && !io.github.trickspert.ubuntudesk.Dex.hasHardwareKeyboard(s.context)) s.host.toggleKeyboard(true)
         s.haptic(HapticFeedbackConstants.CONTEXT_CLICK)
         s.invalidate()
     }

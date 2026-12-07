@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -76,6 +77,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Dex.applyOrientation(this)
         prefs = Prefs(this)
         env = LinuxEnv(this)
         if (Build.VERSION.SDK_INT >= 28) {
@@ -111,7 +113,9 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
             }
             insets
         }
-        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) sendMargins() }
+        root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) { sendMargins(); scheduleFitToWindow() }
+        }
 
         startAgent()
         watchNetwork()
@@ -205,6 +209,38 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
         }
     }
 
+    private val fitToWindow = Runnable { fitToWindow() }
+
+    /** Resizes the Linux screen to the window once the window stops changing (DeX windows can be dragged). */
+    private fun scheduleFitToWindow(delayMs: Long = 400) {
+        desktop.removeCallbacks(fitToWindow)
+        desktop.postDelayed(fitToWindow, delayMs)
+    }
+
+    private fun fitToWindow() {
+        val w = desktop.width; val h = desktop.height
+        if (w < 320 || h < 240) return
+        if (imeHeight > 0) return // the Android keyboard is up: not a real window change
+        val desk = Dex.isDesk(this)
+        prefs.rememberViewSize(w, h, desk)
+        val c = desktop.client ?: return
+        if (!c.canResize) { if (c.isConnected) scheduleFitToWindow(800); return }
+        val (tw, th) = prefs.desktopSizeFor(w, h, desk)
+        val (fw, fh) = desktop.framebufferSize
+        if (tw != fw || th != fh) c.setDesktopSize(tw, th)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Dex.applyOrientation(this)
+        scheduleFitToWindow()
+    }
+
+    override fun onFramebufferResized(width: Int, height: Int) {
+        sendMargins()
+        shell.invalidate()
+    }
+
     /** Keeps maximized X windows between the menu bar and the dock. */
     private fun sendMargins() {
         val (fw, _) = desktop.framebufferSize
@@ -222,6 +258,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
         desktop.requestFocus()
         syncClipboardToRemote()
         sendMargins()
+        scheduleFitToWindow(300)
         if (!prefs.seenDesktopHint) {
             prefs.seenDesktopHint = true
             shell.postDelayed({ shell.toast.show("Tap to click · drag to scroll · long-press for the right-click menu", 6000) }, 900)
@@ -492,9 +529,12 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
     override fun onResume() {
         super.onResume()
         desktop.client?.requestFullUpdate()
+        // DeX: the Windows/Meta key and Alt+Tab go to Linux instead of the DeX start menu
+        Dex.captureSystemKeys(this, true)
     }
 
     override fun onPause() {
+        Dex.captureSystemKeys(this, false)
         desktop.releaseAll()
         super.onPause()
     }

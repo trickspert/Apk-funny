@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Start</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 16px Inter, system-ui, sans-serif; display: grid; place-items: center;
+         background: radial-gradient(1200px 700px at 30% 20%, #dfe7f5, transparent),
+                     radial-gradient(900px 600px at 80% 80%, #f2e3ec, transparent), #eef0f4; color: #1d1d1f; }
+  @media (prefers-color-scheme: dark) {
+    body { background: radial-gradient(1200px 700px at 30% 20%, #26324a, transparent),
+                       radial-gradient(900px 600px at 80% 80%, #3a2633, transparent), #15161a; color: #f5f5f7; }
+    .glass { background: rgba(40, 40, 46, .55) !important; border-color: rgba(255,255,255,.14) !important; }
+    a.tile { color: #f5f5f7 !important; }
+  }
+  main { width: min(640px, 92vw); text-align: center; }
+  h1 { font-weight: 600; font-size: 34px; letter-spacing: -.5px; margin: 0 0 22px; }
+  .glass { background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.8);
+           box-shadow: 0 10px 40px rgba(0,0,0,.12); backdrop-filter: blur(20px); }
+  form { display: flex; border-radius: 28px; padding: 6px 6px 6px 22px; }
+  input { flex: 1; border: 0; background: transparent; font: inherit; font-size: 18px; color: inherit; outline: none; min-width: 0; }
+  button { border: 0; border-radius: 22px; padding: 10px 20px; font: inherit; font-weight: 600; background: #0a84ff; color: #fff; }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 26px; }
+  a.tile { text-decoration: none; color: #1d1d1f; border-radius: 18px; padding: 12px 18px; font-weight: 500; }
+  p { opacity: .6; font-size: 13px; margin-top: 28px; }
+</style></head>
+<body><main>
+  <h1>Search the web</h1>
+  <form class="glass" action="https://duckduckgo.com/" method="get">
+    <input name="q" placeholder="Search or type a website" autofocus autocomplete="off">
+    <button>Go</button>
+  </form>
+  <nav>
+    <a class="tile glass" href="https://www.wikipedia.org">Wikipedia</a>
+    <a class="tile glass" href="https://www.youtube.com">YouTube</a>
+    <a class="tile glass" href="https://github.com">GitHub</a>
+    <a class="tile glass" href="https://news.ycombinator.com">Hacker News</a>
+    <a class="tile glass" href="https://www.reddit.com">Reddit</a>
+  </nav>
+  <p>Ubuntu Desk · this page loads without extra browser processes</p>
+</main></body></html>

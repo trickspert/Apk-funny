@@ -72,6 +72,8 @@ class DesktopView @JvmOverloads constructor(
         fun isTitleBar(fbX: Int, fbY: Int): Boolean = false
         /** A physical-mouse hover at view coordinates (the dock magnifies). */
         fun onMouseHover(x: Float, y: Float) {}
+        /** The Linux screen changed size (it follows the window, e.g. in DeX). */
+        fun onFramebufferResized(width: Int, height: Int) {}
     }
 
     var callbacks: Callbacks? = null
@@ -137,7 +139,7 @@ class DesktopView @JvmOverloads constructor(
 
     override fun onResize(width: Int, height: Int) {
         allocate(width, height)
-        post { resetZoom(); backdropDirty = true; scheduleBackdrop(0) }
+        post { resetZoom(); backdropDirty = true; scheduleBackdrop(0); callbacks?.onFramebufferResized(width, height) }
     }
 
     private fun allocate(w: Int, h: Int) = synchronized(fbLock) {

@@ -25,7 +25,7 @@ export GTK_MODULES=appmenu-gtk-module UBUNTU_MENUPROXY=1
 # browser sandboxes need kernel features proot cannot provide; no GPU either
 export MOZ_FAKE_NO_SANDBOX=1 MOZ_DISABLE_CONTENT_SANDBOX=1 MOZ_DISABLE_GMP_SANDBOX=1 \
        MOZ_DISABLE_RDD_SANDBOX=1 MOZ_DISABLE_SOCKET_PROCESS_SANDBOX=1 MOZ_DISABLE_UTILITY_SANDBOX=1 \
-       MOZ_USE_XINPUT2=1 MOZ_CRASHREPORTER_DISABLE=1
+       MOZ_USE_XINPUT2=1 MOZ_CRASHREPORTER_DISABLE=1 MOZ_FORCE_DISABLE_FISSION=1
 export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
 export LIBGL_ALWAYS_SOFTWARE=1
 export UD_APPEARANCE=${UD_APPEARANCE:-Light}
@@ -50,6 +50,15 @@ done
 [ -S /tmp/.X11-unix/X1 ] || { echo "[desktop] Xvnc did not create its socket"; kill $XVNC; exit 21; }
 echo "[desktop] X server ready"
 xsetroot -solid '#8e8a93' 2>/dev/null
+
+# Session D-Bus services that are useless inside proot are masked so they never start and do not
+# count against Android's child-process limit (disk monitors, file metadata, accessibility bus).
+SVC=$HOME/.local/share/dbus-1/services
+mkdir -p "$SVC"
+for n in org.gtk.vfs.UDisks2VolumeMonitor org.gtk.vfs.GoaVolumeMonitor org.gtk.vfs.AfcVolumeMonitor \
+         org.gtk.vfs.MTPVolumeMonitor org.gtk.vfs.GPhoto2VolumeMonitor org.gtk.vfs.Metadata org.a11y.Bus; do
+  printf '[D-BUS Service]\nName=%s\nExec=/bin/false\n' "$n" > "$SVC/$n.service"
+done
 
 # session bus for xfconf, gvfs, menus and notifications
 eval "$(dbus-launch --sh-syntax)"
@@ -87,11 +96,8 @@ part settings "exec xfsettingsd --no-daemon --replace"
 part wm "exec xfwm4 --compositor=on --replace"
 part desktop "exec xfdesktop"
 
-# desktop widgets below the menu bar (positions in X pixels)
-mkdir -p "$HOME/.config/ubuntudesk"
-sed -e "s/^\(\s*gap_y = \).*/\1$((MTOP + 12)),/" /usr/share/ubuntudesk/widgets.conf > "$HOME/.config/ubuntudesk/widgets.conf"
-python3 /usr/share/ubuntudesk/weather.py >>"$LOG" 2>&1 &
-part widgets "sleep 2; exec conky -c '$HOME/.config/ubuntudesk/widgets.conf'"
+# (no desktop widgets: the calendar is in Notification Center, and every process counts
+#  towards Android's limit on an app's child processes)
 
 cleanup() {
   trap - TERM INT HUP

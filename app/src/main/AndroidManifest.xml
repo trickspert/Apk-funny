@@ -25,6 +25,14 @@
         android:theme="@style/Theme.UbuntuDesk"
         tools:targetApi="34">
 
+        <!-- Samsung DeX: keep running (no restart) when moved between the phone and a monitor or
+             when the density changes, and open in a large window. Orientation is set in code:
+             landscape on a phone, free in DeX. -->
+        <meta-data android:name="com.samsung.android.keepalive.density" android:value="true" />
+        <meta-data android:name="com.samsung.android.multidisplay.keep_process_alive" android:value="true" />
+        <meta-data android:name="com.samsung.android.dex.launchwidth" android:value="1280" />
+        <meta-data android:name="com.samsung.android.dex.launchheight" android:value="760" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -41,7 +49,6 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
-            android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.UbuntuDesk.Desktop"
             android:windowSoftInputMode="adjustResize|stateHidden" />
 

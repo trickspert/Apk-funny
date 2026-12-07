@@ -24,6 +24,8 @@ interface RfbListener {
     fun onUpdateEnd()
     fun onBell() {}
     fun onClipboard(text: String) {}
+    /** The server refused a [RfbClient.setDesktopSize] request (status from the RFB spec). */
+    fun onResizeRefused(status: Int) {}
     fun onDisconnected(error: Throwable?)
 }
 
@@ -31,7 +33,8 @@ class RfbException(message: String) : IOException(message)
 
 /**
  * Minimal RFB 3.3/3.7/3.8 client for a VNC server on localhost (TigerVNC Xvnc).
- * Security: None only. Encodings: Raw, CopyRect, DesktopSize. Pixel format: 32 bpp, little endian,
+ * Security: None only. Encodings: Raw, CopyRect, DesktopSize, ExtendedDesktopSize (so the client can
+ * resize the remote screen with SetDesktopSize). Pixel format: 32 bpp, little endian,
  * R<<16 | G<<8 | B, which is Android's ARGB_8888 int layout once alpha is set.
  * The server renders the cursor into the framebuffer (no cursor pseudo-encoding).
  */
@@ -40,6 +43,10 @@ class RfbClient(private val listener: RfbListener) {
     @Volatile var width = 0; private set
     @Volatile var height = 0; private set
     @Volatile var desktopName = ""; private set
+    /** True once the server announced ExtendedDesktopSize: [setDesktopSize] then works. */
+    @Volatile var canResize = false; private set
+    @Volatile private var screenId = 0L
+    @Volatile private var screenFlags = 0L
 
     private var transport: java.io.Closeable? = null
     private lateinit var input: DataInputStream
@@ -127,8 +134,8 @@ class RfbClient(private val listener: RfbListener) {
             output.writeShort(255); output.writeShort(255); output.writeShort(255)
             output.writeByte(16); output.writeByte(8); output.writeByte(0)
             output.write(ByteArray(3))
-            // SetEncodings: CopyRect, Raw, DesktopSize
-            val encodings = intArrayOf(ENC_COPYRECT, ENC_RAW, ENC_DESKTOP_SIZE)
+            // SetEncodings: CopyRect, Raw, DesktopSize, ExtendedDesktopSize
+            val encodings = intArrayOf(ENC_COPYRECT, ENC_RAW, ENC_EXTENDED_DESKTOP_SIZE, ENC_DESKTOP_SIZE)
             output.writeByte(2); output.writeByte(0); output.writeShort(encodings.size)
             encodings.forEach { output.writeInt(it) }
             writeUpdateRequest(false)
@@ -186,6 +193,22 @@ class RfbClient(private val listener: RfbListener) {
                     width = w; height = h
                     listener.onResize(w, h)
                 }
+                ENC_EXTENDED_DESKTOP_SIZE -> {
+                    // x = reason (1 = our own request), y = status (0 = ok); w/h are the current size
+                    val n = input.readUnsignedByte(); input.skipBytes(3)
+                    for (k in 0 until n) {
+                        val id = input.readInt().toLong() and 0xffffffffL
+                        input.skipBytes(8)
+                        val flags = input.readInt().toLong() and 0xffffffffL
+                        if (k == 0) { screenId = id; screenFlags = flags }
+                    }
+                    canResize = true
+                    if (x == 1 && y != 0) listener.onResizeRefused(y)
+                    if (w != width || h != height) {
+                        width = w; height = h
+                        listener.onResize(w, h)
+                    }
+                }
                 else -> throw RfbException("unsupported encoding $enc")
             }
         }
@@ -214,6 +237,19 @@ class RfbClient(private val listener: RfbListener) {
     private fun writeUpdateRequest(incremental: Boolean) {
         output.writeByte(3); output.writeByte(if (incremental) 1 else 0)
         output.writeShort(0); output.writeShort(0); output.writeShort(width); output.writeShort(height)
+    }
+
+    /**
+     * Asks the server to change the remote screen to [w]x[h] (TigerVNC adds a RandR mode for it).
+     * The new size arrives as an ExtendedDesktopSize update; [RfbListener.onResize] follows.
+     */
+    fun setDesktopSize(w: Int, h: Int) = send {
+        if (!canResize) return@send
+        output.writeByte(251); output.writeByte(0)
+        output.writeShort(w); output.writeShort(h)
+        output.writeByte(1); output.writeByte(0)
+        output.writeInt(screenId.toInt()); output.writeShort(0); output.writeShort(0)
+        output.writeShort(w); output.writeShort(h); output.writeInt(screenFlags.toInt())
     }
 
     /** Asks for a full (non-incremental) refresh, e.g. after the view was recreated. */
@@ -271,6 +307,7 @@ class RfbClient(private val listener: RfbListener) {
         const val ENC_RAW = 0
         const val ENC_COPYRECT = 1
         const val ENC_DESKTOP_SIZE = -223
+        const val ENC_EXTENDED_DESKTOP_SIZE = -308
 
         const val BUTTON_LEFT = 1
         const val BUTTON_MIDDLE = 2

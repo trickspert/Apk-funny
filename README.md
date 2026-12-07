@@ -33,7 +33,7 @@ The menu bar, Dock, Spotlight, Control Center and the rest are drawn by the Andr
 
 ## Install (Android)
 
-1. Copy `dist/UbuntuDesk-2.0.0-debug.apk` to the phone and open it. Allow "install unknown apps".
+1. Copy `dist/UbuntuDesk-2.1.0-debug.apk` to the phone and open it. Allow "install unknown apps".
    - Play Protect may warn that the app targets an old Android version. This is deliberate: see below.
 2. Open **Ubuntu Desk** and tap **Install**.
    - It downloads Ubuntu Base (~30 MB) and the desktop (~500 MB), and needs about 2.5 GB free. Use Wi-Fi.
@@ -61,19 +61,33 @@ Supported: Android 8.0+ (API 26), on arm64 phones or tablets and x86_64 emulator
 
 ## Firefox "Gah. Your tab just crashed."
 
-On Android 12 and later, Android counts every Linux process as a "phantom process" and kills them past a limit of 32. Firefox's tab processes are usually the first to go. The app now:
+Two things kill Firefox's tab process on a phone. On Android 12 and later, Android kills an app's child processes past a small limit (the "phantom process killer"), and every Linux process counts. When memory runs low, Android's low-memory killer also picks the biggest process, which is usually the tab.
 
-- runs Firefox with fewer content processes, and with the process-hungry features off that are safe to turn off;
-- keeps the session lean, without the panel, desktop or Plank processes;
-- shows a card on the start screen, on Android 12+, with a button to open Developer options and the command that removes the limit.
+**What 2.1 changes.** The 2.0 settings never reached Firefox: it ignores prefs files in its install folder (checked with Firefox 162). From 2.1:
 
-For a full fix, turn the limit off once:
+- The settings are an **enterprise policy** (`/etc/firefox/policies/policies.json`), which Firefox reads. They limit processes, cache and history, and drop the preloaded New Tab page.
+- Firefox starts through `/usr/local/bin/firefox`. It sets `MOZ_FORCE_DISABLE_FISSION=1`, which turns off one-process-per-site, and keeps Firefox's messages in `/tmp/firefox.log`.
+- Firefox opens on a light local start page, with no extra "privileged" New Tab process.
+- The session no longer starts the desktop widgets, disk monitors, file-metadata or accessibility services.
+
+Measured on the test host under the same proot: Firefox went from 4 child processes to 2 (one tab process and one utility process), and the session from about 18 processes to 10. The app re-runs the desktop setup on its first start after the update.
+
+For a full fix, also turn the limit off once:
 
 - **Android 14+:** Developer options → **Disable child process restrictions**.
 - **Android 12L/13**, from a PC:
   `adb shell "settings put global settings_enable_monitor_phantom_procs false"`
 - **Android 12:**
   `adb shell device_config put activity_manager max_phantom_processes 2147483647`
+
+If a tab still crashes, `/tmp/firefox.log` (open it in Mousepad) shows why.
+
+## Samsung DeX and external monitors
+
+- **Sharp picture.** The Linux screen follows the app's window. In DeX it uses the monitor's own pixels (up to 2560 px wide) instead of the phone screen's shape, and it re-fits when you resize or maximise the DeX window. This uses the RFB SetDesktopSize message, which TigerVNC turns into a RandR resize.
+- **Free windows.** The app is landscape-only on a phone, but any shape in DeX. It keeps running when moved between the phone and the monitor.
+- **Keyboard.** The Windows/⌘ key, Alt+Tab, Esc and ⌘Space are requested from DeX so they reach Linux instead of the DeX start menu. With a real keyboard attached, the on-screen keyboard stays hidden.
+- The mouse works as on a PC: hover magnifies the Dock, right-click, and the wheel scrolls.
 
 ## Known limitations
 

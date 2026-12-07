@@ -101,7 +101,7 @@ class RfbClientTest {
         assertEquals(4, rec.w); assertEquals(3, rec.h); assertEquals("Test", rec.name)
         assertEquals(listOf(
             "RFB 003.008", "sec=1", "shared=1", "bpp=32 depth=24 be=0 tc=1", "shifts=16,8,0",
-            "enc=1,0,-223", "inc=0", "inc=1", "ptr=4,3,2", "key=1,ff0d", "cut=hi"), received)
+            "enc=1,0,-308,-223", "inc=0", "inc=1", "ptr=4,3,2", "key=1,ff0d", "cut=hi"), received)
         val expected = IntArray(12) { k -> (0xff shl 24) or ((0x20 + k) shl 16) or ((0x10 + k) shl 8) or k }
         expected[2 * 4 + 2] = expected[0]; expected[2 * 4 + 3] = expected[1]
         assertArrayEquals(expected, rec.fb)
