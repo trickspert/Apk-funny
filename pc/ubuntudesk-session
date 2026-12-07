@@ -1,0 +1,166 @@
+#!/bin/sh
+# Ubuntu Desk session for a Linux PC: xfwm4 + picom (blur) + the Liquid Glass shell.
+# Chosen at the login screen ("Ubuntu Desk"), or from a text console with:
+#   startx /usr/local/bin/ubuntudesk-session
+#
+# The session keeps its window-manager and theme settings in ~/.config/ubuntudesk/xfconf, so the
+# desktop you already use (GNOME, KDE, XFCE, Cinnamon...) keeps its own settings.
+# Settings for this script: ~/.config/ubuntudesk/session.conf, e.g.
+#   UD_COMPOSITOR=picom-glx | picom-xrender | xfwm4 | none
+#   UD_SCALE=2            (HiDPI screens: draw everything twice as large)
+
+SHARE=/usr/share/ubuntudesk-pc
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/ubuntudesk
+mkdir -p "$CONF"
+LOG=$CONF/session.log
+[ -f "$LOG" ] && mv -f "$LOG" "$LOG.old"
+exec >"$LOG" 2>&1
+echo "=== Ubuntu Desk session $(date '+%F %T') on ${DISPLAY:-?}"
+
+# a session D-Bus (login screens normally provide one; startx may not)
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && [ -z "$UD_IN_BUS" ] && command -v dbus-run-session >/dev/null; then
+  export UD_IN_BUS=1
+  exec dbus-run-session -- "$0" "$@"
+fi
+
+[ -f "$CONF/session.conf" ] && . "$CONF/session.conf"
+
+export XDG_CURRENT_DESKTOP=XFCE
+export XDG_SESSION_DESKTOP=ubuntudesk
+export DESKTOP_SESSION=ubuntudesk
+export XDG_SESSION_TYPE=x11
+export GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}appmenu-gtk-module"
+export UBUNTU_MENUPROXY=1
+export NO_AT_BRIDGE=1
+export UD_PC=1 UD_ASSETS=$SHARE UD_APPEARANCE_FILE=$CONF/appearance
+export UD_SOCK_DIR=${XDG_RUNTIME_DIR:-/tmp/ubuntudesk-$(id -u)}/ubuntudesk
+[ -n "$UD_SCALE" ] && export GDK_SCALE=$UD_SCALE
+# apps from snaps and Flatpak show up in Apps and Spotlight
+case ":${XDG_DATA_DIRS:=/usr/local/share:/usr/share}:" in *:/var/lib/snapd/desktop:*) ;; *)
+  [ -d /var/lib/snapd/desktop ] && XDG_DATA_DIRS=$XDG_DATA_DIRS:/var/lib/snapd/desktop ;; esac
+case ":$XDG_DATA_DIRS:" in *flatpak/exports/share*) ;; *)
+  XDG_DATA_DIRS=$HOME/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS ;; esac
+export XDG_DATA_DIRS
+mkdir -p "$UD_SOCK_DIR" && chmod 700 "$UD_SOCK_DIR"
+
+# services started by D-Bus or systemd (portals, keyring prompts) need to find this display
+if command -v dbus-update-activation-environment >/dev/null; then
+  dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP \
+    XDG_SESSION_TYPE XDG_DATA_DIRS 2>/dev/null ||
+  dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_DATA_DIRS
+fi
+
+# ---------------------------------------------------------------- settings store (xfconf)
+XFHOME=$CONF/xfconf
+XFC=$XFHOME/xfce4/xfconf/xfce-perchannel-xml
+mkdir -p "$XFC"
+for f in "$SHARE"/xfconf/*.xml; do
+  [ -f "$XFC/$(basename "$f")" ] || cp "$f" "$XFC/"
+done
+XFCONFD=$(sed -n 's/^Exec=//p' /usr/share/dbus-1/services/org.xfce.Xfconf.service 2>/dev/null | head -n1)
+for c in "$XFCONFD" /usr/lib/*/xfce4/xfconf/xfconfd /usr/lib/xfce4/xfconf/xfconfd /usr/libexec/xfconfd /usr/lib/xfconfd; do
+  [ -n "$c" ] && [ -x "$c" ] && { XFCONFD=$c; break; }
+done
+if [ -x "$XFCONFD" ]; then
+  if dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+       org.freedesktop.DBus.NameHasOwner string:org.xfce.Xfconf 2>/dev/null | grep -q 'boolean true'; then
+    echo "xfconfd already runs for another session: using its settings"
+  else
+    XDG_CONFIG_HOME=$XFHOME "$XFCONFD" &
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      dbus-send --session --print-reply --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.NameHasOwner string:org.xfce.Xfconf 2>/dev/null | grep -q 'boolean true' && break
+      sleep 0.2
+    done
+  fi
+else
+  echo "xfconfd not found"
+fi
+
+# ---------------------------------------------------------------- look and input
+command -v xsetroot >/dev/null && xsetroot -cursor_name left_ptr -solid '#8a8a94'
+command -v xfsettingsd >/dev/null && xfsettingsd --replace --daemon
+
+# ---------------------------------------------------------------- compositor + window manager
+GLASS=paint
+start_picom() { # backend
+  command -v picom >/dev/null || return 1
+  picom --config "$SHARE/picom.conf" --backend "$1" >>"$CONF/picom.log" 2>&1 &
+  PICOM_PID=$!
+  sleep 1.2
+  if kill -0 $PICOM_PID 2>/dev/null; then echo "compositor: picom ($1)"; return 0; fi
+  echo "picom ($1) did not start"; return 1
+}
+: > "$CONF/picom.log"
+# Live blur needs a real GPU: with software OpenGL (virtual machines, missing drivers) picom's GL
+# windows can stop updating, so xfwm4 composites and the shell draws the glass itself.
+soft_gl() {
+  command -v glxinfo >/dev/null || return 1
+  glxinfo -B 2>/dev/null | grep -qiE 'renderer string:.*(llvmpipe|softpipe|swrast|software rasterizer)'
+}
+case "${UD_COMPOSITOR:-auto}" in
+  auto)            if soft_gl; then echo "software OpenGL: no live blur"; else start_picom glx; fi ;;
+  picom-glx)       start_picom glx ;;
+  picom-xrender)   start_picom xrender ;;
+esac
+wm() { # compositing on|off: xfwm4 reads its setting after the command line, so set both
+  if [ "$1" = on ]; then v=true; else v=false; fi
+  xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s $v 2>/dev/null ||
+    xfconf-query -c xfwm4 -p /general/use_compositing -s $v 2>/dev/null
+  [ "$1" = on ] && soft_gl && xfconf-query -c xfwm4 -p /general/vblank_mode -n -t string -s off 2>/dev/null
+  xfwm4 --replace --compositor=$1 &
+}
+if [ -n "$PICOM_PID" ] && kill -0 "$PICOM_PID" 2>/dev/null; then
+  GLASS=picom
+  wm off
+elif [ "${UD_COMPOSITOR:-auto}" = none ]; then
+  wm off
+else
+  echo "compositor: xfwm4"
+  wm on
+fi
+export UD_GLASS=$GLASS
+sleep 0.5
+
+# ---------------------------------------------------------------- helpers
+# Wi-Fi passwords (NetworkManager secret agent), admin password prompts, screen locker
+command -v nm-applet >/dev/null && nm-applet >/dev/null 2>&1 &
+for p in /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 \
+         /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+         /usr/lib/*/polkit-mate/polkit-mate-authentication-agent-1 /usr/libexec/polkit-mate-authentication-agent-1 \
+         /usr/bin/lxpolkit; do
+  [ -x "$p" ] && { "$p" & break; }
+done
+command -v xfce4-screensaver >/dev/null && xfce4-screensaver &
+# apps that start with the session (~/.config/autostart), except other desktops' panels and docks
+if command -v python3 >/dev/null; then python3 "$SHARE/autostart.py" & fi
+
+# ---------------------------------------------------------------- agent + shell
+# the agent links the shell with windows, apps, menus and notifications; restarted if it stops
+( while :; do python3 "$SHARE/ud-agent.py"; echo "agent exited with $?"; sleep 1; done ) &
+AGENT=$!
+cleanup() {
+  kill $AGENT ${PICOM_PID:-} 2>/dev/null
+  pkill -u "$(id -u)" -f "$SHARE/ud-agent.py" 2>/dev/null
+  pkill -u "$(id -u)" -f "$SHARE/autostart.py" 2>/dev/null
+}
+trap cleanup EXIT INT TERM
+
+# The shell is the session: logging out quits it with code 0. A crash restarts it (up to 5
+# times a minute), so a bug in the shell never drops you back to the login screen by surprise.
+fails=0; t0=$(date +%s)
+while :; do
+  python3 "$SHARE/ud-shell.py"
+  code=$?
+  [ $code = 0 ] && break
+  now=$(date +%s)
+  [ $((now - t0)) -gt 60 ] && { fails=0; t0=$now; }
+  fails=$((fails + 1))
+  echo "shell exited with $code (restart $fails)"
+  if [ $fails -ge 5 ]; then
+    command -v xmessage >/dev/null && xmessage -center "Ubuntu Desk stopped working. Details: $LOG"
+    break
+  fi
+  sleep 1
+done
+echo "=== session ended $(date '+%F %T')"

@@ -44,7 +44,8 @@ from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk, Wnck  # noqa: 
 VERSION = 1
 SOCK_DIR = os.environ.get('UD_SOCK_DIR', '/tmp/.ud')
 SOCK = os.path.join(SOCK_DIR, 'agent.sock')
-ASSETS = '/usr/share/ubuntudesk'
+ASSETS = os.environ.get('UD_ASSETS', '/usr/share/ubuntudesk')
+PC = os.environ.get('UD_PC') == '1'  # the PC session: its own settings, wallpaper drawn by ud-shell
 HOME = os.path.expanduser('~')
 
 
@@ -818,7 +819,7 @@ def xfconf(channel, prop, value, typ):
 def apply_appearance(mode):
     mode = 'Dark' if mode == 'Dark' else 'Light'
     cfg = os.path.join(HOME, '.config')
-    marker = os.path.join(cfg, 'ubuntudesk-appearance')
+    marker = os.environ.get('UD_APPEARANCE_FILE') or os.path.join(cfg, 'ubuntudesk-appearance')
     try:
         have = open(marker).read().strip()
     except OSError:
@@ -829,6 +830,11 @@ def apply_appearance(mode):
     xfconf('xsettings', '/Net/ThemeName', 'WhiteSur-' + mode, 'string')
     xfconf('xsettings', '/Net/IconThemeName', icons, 'string')
     xfconf('xfwm4', '/general/theme', 'WhiteSur-' + mode, 'string')
+    if PC:
+        # the PC session keeps its theme in its own xfconf store; the user's other desktops are untouched
+        os.makedirs(os.path.dirname(marker), exist_ok=True)
+        open(marker, 'w').write(mode)
+        return
     wp = 'silk-dark.jpg' if mode == 'Dark' else 'silk.jpg'
     r = subprocess.run(['xfconf-query', '-c', 'xfce4-desktop', '-l'], capture_output=True, text=True)
     for prop in r.stdout.split():

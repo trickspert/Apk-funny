@@ -89,6 +89,61 @@ If a tab still crashes, `/tmp/firefox.log` (open it in Mousepad) shows why.
 - **Keyboard.** The Windows/⌘ key, Alt+Tab, Esc and ⌘Space are requested from DeX so they reach Linux instead of the DeX start menu. With a real keyboard attached, the on-screen keyboard stays hidden.
 - The mouse works as on a PC: hover magnifies the Dock, right-click, and the wheel scrolls.
 
+## PC version
+
+A login-screen session for a Linux PC or laptop you already have. It doesn't replace your desktop and doesn't need a separate partition: you choose **Ubuntu Desk** or your usual desktop each time you log in.
+
+![PC desktop with picom blur](docs/screenshots/pc-01-desktop.png)
+
+| | |
+|---|---|
+| ![Spotlight on PC](docs/screenshots/pc-02-spotlight.png) | ![Apps on PC](docs/screenshots/pc-03-apps.png) |
+
+![Dark Mode and Control Center on PC](docs/screenshots/pc-04-dark-control-center.png)
+
+These were taken from the real session running in a test VM (Ubuntu 24.04, TigerVNC). They are not from a laptop.
+
+**Install.** Download `dist/UbuntuDesk-PC-installer.sh`, then in a terminal run:
+
+```sh
+bash UbuntuDesk-PC-installer.sh            # asks for your password
+```
+
+Then log out, click your name, pick **Ubuntu Desk** from the gear/session button, and log in. To remove it, run `bash UbuntuDesk-PC-installer.sh --uninstall`.
+
+**What the installer does.**
+
+- Installs xfwm4 (window manager), picom (blur), Python GTK, Wnck and Keybinder, the app-menu module, nm-applet and a polkit agent.
+- Installs the WhiteSur theme (pinned commits) and Firefox if no browser is found.
+- Copies the session to `/usr/share/ubuntudesk-pc`, `/usr/local/bin/ubuntudesk-session` and `/usr/share/xsessions/ubuntudesk.desktop`.
+- Supports apt (Ubuntu, Mint, Pop!_OS, Debian, Zorin), dnf (Fedora), pacman (Arch, Manjaro) and zypper (openSUSE). Only apt was tested.
+
+**Your other desktop is untouched.** Window-manager and theme settings live in `~/.config/ubuntudesk/` (its own xfconf store). Apps keep their normal settings, so Firefox keeps your profile.
+
+**What you get.**
+
+- Menu bar with the active app's real menus (global menu).
+- Dock with magnification, bounce and right-click menus.
+- Spotlight: apps, files, actions, menu items, maths and web.
+- Apps grid, Mission Control, Control Center (Wi-Fi via NetworkManager, Bluetooth, volume, brightness, Dark Mode, Liquid Glass slider), notification banners and Notification Center.
+- Full keyboard support: press **Super + /** for the shortcut list. Super is the Windows key.
+
+**Glass.**
+
+- With a real GPU, picom blurs whatever is behind the menu bar, Dock and panels.
+- With software OpenGL (virtual machines, missing drivers), picom's GL windows can stop updating. In that case the session uses xfwm4's compositor and draws the glass from a blurred wallpaper.
+- To force a mode, set `UD_COMPOSITOR=picom-glx|picom-xrender|xfwm4|none` in `~/.config/ubuntudesk/session.conf`. For HiDPI screens, add `UD_SCALE=2` there.
+
+**Needs X11.**
+
+- The session is an X11 session. Login screens that only start Wayland sessions won't list it.
+- The installer checks GDM. If GDM can't start X11, it offers to switch to LightDM (`--lightdm` does it without asking).
+- From a text console you can always run `startx /usr/local/bin/ubuntudesk-session`.
+
+**If something looks wrong**, the log is `~/.config/ubuntudesk/session.log`. If the shell crashes, the session restarts it, so you aren't thrown back to the login screen.
+
+**Rebuild the installer** after changing `pc/` or the agent: `pc/build-installer.sh`.
+
 ## Known limitations
 
 - Android keeps some key combinations for itself on some devices, such as Meta/Search and Alt+Tab.
