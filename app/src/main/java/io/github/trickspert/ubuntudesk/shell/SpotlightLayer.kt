@@ -274,7 +274,7 @@ class SpotlightLayer(s: ShellView) : Layer(s) {
     private fun rebuild() {
         val q = query.text.trim()
         val out = ArrayList<Row>()
-        fun appRow(a: AppEntry, sec: String) = Row(a.name, if (s.model.isRunning(a.id)) "Open" else a.generic.ifEmpty { "Application" }, a.icon, G_NONE, sec) { s.activateApp(a.id) }
+        fun appRow(a: AppEntry, sec: String) = Row(a.name, if (s.isRunning(a.id)) "Open" else a.generic.ifEmpty { "Application" }, a.icon, G_NONE, sec) { s.activateApp(a.id) }
         if (q.isEmpty()) {
             when (mode) {
                 1 -> s.model.apps.sortedBy { it.name.lowercase() }.forEach { out += appRow(it, "Applications") }

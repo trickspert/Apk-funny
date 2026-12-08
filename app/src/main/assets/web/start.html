@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Start Page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  @font-face { font-family: InterUD; src: url(../fonts/Inter-Regular.otf); font-weight: 400; }
+  @font-face { font-family: InterUD; src: url(../fonts/Inter-SemiBold.otf); font-weight: 600; }
+  @font-face { font-family: InterUD; src: url(../fonts/Inter-Bold.otf); font-weight: 700; }
+  :root { --fg: #1d1d1f; --fg2: rgba(60,60,67,.62); --glass: rgba(255,255,255,.52); --rim: rgba(255,255,255,.85);
+          --shadow: 0 18px 50px rgba(30,30,60,.16), 0 2px 6px rgba(30,30,60,.06); --tile: rgba(255,255,255,.62); }
+  html.dark { --fg: #f5f5f7; --fg2: rgba(235,235,245,.6); --glass: rgba(44,44,50,.5); --rim: rgba(255,255,255,.16);
+              --shadow: 0 18px 50px rgba(0,0,0,.45); --tile: rgba(60,60,68,.55); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: InterUD, system-ui, sans-serif; color: var(--fg); min-height: 100vh;
+         background: radial-gradient(1100px 700px at 15% 10%, #cfdcf6 0, transparent 60%),
+                     radial-gradient(900px 700px at 90% 25%, #f3d6e4 0, transparent 55%),
+                     radial-gradient(1000px 800px at 50% 110%, #d9f0ea 0, transparent 60%), #eef0f5;
+         display: flex; justify-content: center; }
+  html.dark body { background: radial-gradient(1100px 700px at 15% 10%, #233457 0, transparent 60%),
+                     radial-gradient(900px 700px at 90% 25%, #4a2540 0, transparent 55%),
+                     radial-gradient(1000px 800px at 50% 110%, #173b36 0, transparent 60%), #111216; }
+  main { width: min(760px, 92vw); padding: max(8vh, 40px) 0 48px; }
+  .glass { background: var(--glass); backdrop-filter: blur(28px) saturate(1.8); -webkit-backdrop-filter: blur(28px) saturate(1.8);
+           border: 1px solid var(--rim); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.55); }
+  html.dark .glass { box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.12); }
+  h1 { font-weight: 700; font-size: clamp(28px, 6vw, 40px); letter-spacing: -.8px; margin: 0 0 6px; text-align: center; }
+  .sub { text-align: center; color: var(--fg2); margin: 0 0 26px; font-size: 15px; }
+  form { display: flex; align-items: center; border-radius: 999px; padding: 6px 6px 6px 20px; gap: 10px; }
+  form svg { flex: none; opacity: .55; }
+  input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 17px; color: inherit; outline: none; padding: 10px 0; }
+  button { border: 0; border-radius: 999px; padding: 11px 20px; font: inherit; font-weight: 600; color: #fff;
+           background: linear-gradient(#2b93ff, #0a74f0); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: .2px; color: var(--fg2); text-transform: uppercase; margin: 34px 4px 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px; }
+  a.tile { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: var(--fg);
+           font-size: 13px; padding: 14px 6px 12px; border-radius: 22px; transition: transform .25s cubic-bezier(.2,.9,.3,1.3), background .2s; }
+  a.tile:active { transform: scale(.94); }
+  a.tile:hover { background: var(--tile); }
+  .ic { width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; overflow: hidden;
+        background: var(--tile); border: 1px solid var(--rim); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+  .ic img { width: 34px; height: 34px; }
+  .ic b { font-size: 24px; font-weight: 700; }
+  .tip { margin-top: 30px; border-radius: 22px; padding: 16px 20px; font-size: 14px; color: var(--fg2); line-height: 1.5; }
+</style></head>
+<body><main>
+  <h1>Start Page</h1>
+  <p class="sub">Search the web or pick a favourite</p>
+  <form class="glass" action="https://www.google.com/search" method="get">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    <input name="q" placeholder="Search or enter website name" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" id="q">
+    <button type="submit">Search</button>
+  </form>
+  <h2>Favourites</h2>
+  <div class="grid" id="fav"></div>
+  <div class="tip glass">Long-press a link for more options. Downloads go to the phone's Download folder, which is also
+    <b>Phone ▸ Download</b> in the Linux file manager.</div>
+</main>
+<script>
+  if (/[?&]dark=1/.test(location.search)) document.documentElement.classList.add('dark');
+  var favs = [
+    ['Google', 'https://www.google.com'], ['YouTube', 'https://m.youtube.com'], ['Wikipedia', 'https://www.wikipedia.org'],
+    ['Reddit', 'https://www.reddit.com'], ['GitHub', 'https://github.com'], ['Gmail', 'https://mail.google.com'],
+    ['Maps', 'https://maps.google.com'], ['News', 'https://news.google.com'], ['Weather', 'https://weather.com'],
+    ['Translate', 'https://translate.google.com'], ['Ubuntu', 'https://ubuntu.com'], ['DuckDuckGo', 'https://duckduckgo.com']
+  ];
+  var g = document.getElementById('fav');
+  favs.forEach(function (f) {
+    var a = document.createElement('a'); a.className = 'tile'; a.href = f[1];
+    var host = f[1].replace(/^https?:\/\//, '').split('/')[0];
+    var ic = document.createElement('div'); ic.className = 'ic';
+    var letter = document.createElement('b'); letter.textContent = f[0][0];
+    var img = new Image(); img.alt = '';
+    img.onload = function () { ic.textContent = ''; ic.appendChild(img); };
+    img.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + host;
+    ic.appendChild(letter);
+    var label = document.createElement('span'); label.textContent = f[0];
+    a.appendChild(ic); a.appendChild(label); g.appendChild(a);
+  });
+</script>
+</body></html>

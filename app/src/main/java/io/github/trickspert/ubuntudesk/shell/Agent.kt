@@ -95,6 +95,8 @@ interface AgentListener {
     fun onMenu(xid: Long, parent: Int?, items: List<MenuEntry>) {}
     fun onNotify(n: Notice) {}
     fun onNotifyClosed(nid: Long) {}
+    /** A link opened inside Linux, for the built-in browser. */
+    fun onOpenUrl(url: String) {}
 }
 
 /**
@@ -175,6 +177,7 @@ class AgentClient(private val socketFile: File, private val listener: AgentListe
                 main.post { listener.onMenu(xid, parent, items) }
             }
             "notify" -> { val n = AgentProtocol.notice(o, ::decodeIcon); main.post { listener.onNotify(n) } }
+            "open_url" -> { val u = o.optString("url"); if (u.isNotEmpty()) main.post { listener.onOpenUrl(u) } }
             "notify_closed" -> { val nid = o.optLong("nid"); main.post { listener.onNotifyClosed(nid) } }
         }
     }

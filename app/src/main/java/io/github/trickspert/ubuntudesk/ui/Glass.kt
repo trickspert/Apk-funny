@@ -15,6 +15,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.os.Build
 import android.text.TextPaint
 import kotlin.math.max
 import kotlin.math.min
@@ -110,6 +111,8 @@ class Backdrop {
  */
 class GlassPainter(private val ctx: Context, val theme: GlassTheme, val backdrop: Backdrop) {
     val dp = ctx.resources.displayMetrics.density
+    /** GPU refraction where supported (Android 13+); off = the 2D path everywhere. */
+    var liquidEnabled = true
 
     private val blurPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val refrPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { style = Paint.Style.STROKE }
@@ -160,7 +163,24 @@ class GlassPainter(private val ctx: Context, val theme: GlassTheme, val backdrop
 
         // 2. backdrop: blurred and colour-boosted
         val sh = backdrop.lightShader
-        if (sh != null && kind != Kind.KEY) {
+        val liquid = if (sh != null && kind != Kind.KEY && liquidEnabled && Build.VERSION.SDK_INT >= 33 && c.isHardwareAccelerated) LiquidShader.get() else null
+        if (sh != null && liquid != null && Build.VERSION.SDK_INT >= 33) {
+            // real refraction on the GPU (Android 13+)
+            sh.setLocalMatrix(backdrop.lightMatrix)
+            val minSide = min(r.width(), r.height())
+            val bezel = when (kind) {
+                Kind.CONTROL -> min(9f * dp, minSide * 0.32f)
+                Kind.BAR -> min(10f * dp, minSide * 0.45f)
+                else -> min(24f * dp, minSide * 0.32f)
+            }.coerceAtLeast(1f)
+            val strength = bezel * (if (kind == Kind.CONTROL) 1.0f else 1.35f)
+            blurPaint.shader = liquid.configure(sh, r.left, r.top, r.right, r.bottom, rad, bezel, strength, 0.14f,
+                if (dark) 0.32f else 0.55f)
+            blurPaint.colorFilter = if (dark) vibrancyDark else vibrancyLight
+            blurPaint.alpha = (255 * a).roundToInt()
+            c.drawRoundRect(r, rad, rad, blurPaint)
+            blurPaint.shader = null
+        } else if (sh != null && kind != Kind.KEY) {
             sh.setLocalMatrix(backdrop.lightMatrix)
             blurPaint.shader = sh
             blurPaint.colorFilter = if (dark) vibrancyDark else vibrancyLight
@@ -238,6 +258,47 @@ class GlassPainter(private val ctx: Context, val theme: GlassTheme, val backdrop
             tmp.set(r); tmp.inset(-0.3f * dp, -0.3f * dp)
             c.drawRoundRect(tmp, rad + 0.3f * dp, rad + 0.3f * dp, rimPaint)
         }
+    }
+
+    /**
+     * Window material (toolbars of app windows, like macOS): an almost opaque surface faintly
+     * tinted by the blurred wallpaper behind the window, with a light top edge. No refraction:
+     * what is behind a window is far away, not under a lens.
+     */
+    fun material(c: Canvas, r: RectF, tintAlpha: Float = 0.16f) {
+        val dark = theme.dark
+        fillPaint.shader = null
+        fillPaint.color = if (dark) 0xFF2A2A2E.toInt() else 0xFFF4F4F7.toInt()
+        c.drawRect(r, fillPaint)
+        val sh = backdrop.heavyShader
+        if (sh != null) {
+            sh.setLocalMatrix(backdrop.heavyMatrix)
+            blurPaint.shader = sh
+            blurPaint.colorFilter = if (dark) vibrancyDark else vibrancyLight
+            blurPaint.alpha = (255 * tintAlpha).roundToInt()
+            c.drawRect(r, blurPaint)
+            blurPaint.shader = null
+        }
+        fillPaint.shader = LinearGradient(0f, r.top, 0f, r.bottom,
+            Color.argb(if (dark) 18 else 70, 255, 255, 255), Color.argb(0, 255, 255, 255), Shader.TileMode.CLAMP)
+        c.drawRect(r, fillPaint)
+        fillPaint.shader = null
+        fillPaint.color = Color.argb(if (dark) 40 else 200, 255, 255, 255)
+        c.drawRect(r.left, r.top, r.right, r.top + 0.8f * dp, fillPaint)
+    }
+
+    /** A capsule control on a window material (address field, pressed toolbar buttons). */
+    fun capsule(c: Canvas, r: RectF, radius: Float, pressed: Float = 0f) {
+        val dark = theme.dark
+        fillPaint.shader = null
+        fillPaint.color = if (dark) Color.argb((255 * (0.08f + 0.08f * pressed)).roundToInt(), 255, 255, 255)
+                          else Color.argb((255 * (0.06f + 0.06f * pressed)).roundToInt(), 0, 0, 0)
+        c.drawRoundRect(r, radius, radius, fillPaint)
+        rimPaint.shader = null
+        rimPaint.strokeWidth = 0.8f * dp
+        rimPaint.color = if (dark) Color.argb(30, 255, 255, 255) else Color.argb(150, 255, 255, 255)
+        tmp.set(r); tmp.inset(0.4f * dp, 0.4f * dp)
+        c.drawRoundRect(tmp, radius, radius, rimPaint)
     }
 
     /** Full-screen frosted layer (Launchpad, app switcher, modal dimming). */

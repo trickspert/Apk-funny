@@ -150,6 +150,23 @@ EOF
   fi
 fi
 
+# ---------------------------------------------------------------- stage 3b: more apps
+# Documents, media, office, games. Each is optional: a missing package never stops setup.
+EXTRA_APPS=(
+  atril parole abiword gnumeric xfce4-notes xfce4-dict catfish
+  gnome-mines gnome-sudoku aisleriot gnome-chess gnome-2048 quadrapassel gucharmap
+)
+if ! is_done apps-v1; then
+  step "Installing more apps (documents, media, office, games)"
+  if ! retry 2 apt-get install -y -o Dpkg::Options::=--force-confold "${EXTRA_APPS[@]}"; then
+    for p in "${EXTRA_APPS[@]}"; do
+      apt-get install -y -o Dpkg::Options::=--force-confold "$p" >/dev/null 2>&1 || log "skipped $p"
+    done
+  fi
+  apt-get clean
+  done_mark apps-v1
+fi
+
 # ---------------------------------------------------------------- stage 4: WhiteSur theme
 if ! is_done theme; then
   step "Installing the WhiteSur (macOS-style) theme"
@@ -200,6 +217,27 @@ echo "$BROWSER_DESKTOP" > "$ASSETS/browser"
 for b in /usr/bin/firefox /usr/bin/epiphany-browser; do
   [ -x "$b" ] && { update-alternatives --set x-www-browser "$b" >/dev/null 2>&1; break; }
 done
+
+# Links opened inside Linux (mail, documents, terminal) go to the phone's own browser, which uses
+# Android's network directly. Firefox / GNOME Web stay in Apps for sites that need them.
+cat > /usr/share/applications/ubuntudesk-web.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Web (phone browser)
+Comment=Opens links in Ubuntu Desk's built-in browser
+Exec=python3 /usr/share/ubuntudesk/ud-agent.py --open-url %U
+Icon=web-browser
+NoDisplay=true
+MimeType=x-scheme-handler/http;x-scheme-handler/https;
+EOF
+update-desktop-database -q /usr/share/applications 2>/dev/null
+set_link_handler() { # mimeapps.list
+  local f=$1
+  mkdir -p "$(dirname "$f")"
+  grep -q '^\[Default Applications\]' "$f" 2>/dev/null || printf '[Default Applications]\n' >> "$f"
+  sed -i -e '/^x-scheme-handler\/http=/d' -e '/^x-scheme-handler\/https=/d' "$f"
+  sed -i -e 's|^\[Default Applications\]$|[Default Applications]\nx-scheme-handler/http=ubuntudesk-web.desktop\nx-scheme-handler/https=ubuntudesk-web.desktop|' "$f"
+}
 
 # Default profile in /etc/skel, then copied to the homes unless already customised.
 SKEL=/etc/skel
@@ -317,8 +355,8 @@ printf '[Icon Theme]\nInherits=WhiteSur-cursors\n' > "$SKEL/.icons/default/index
 if [ -n "$BROWSER_DESKTOP" ]; then
   cat > "$SKEL/.config/mimeapps.list" <<EOF
 [Default Applications]
-x-scheme-handler/http=$BROWSER_DESKTOP
-x-scheme-handler/https=$BROWSER_DESKTOP
+x-scheme-handler/http=ubuntudesk-web.desktop
+x-scheme-handler/https=ubuntudesk-web.desktop
 text/html=$BROWSER_DESKTOP
 application/xhtml+xml=$BROWSER_DESKTOP
 EOF
@@ -590,12 +628,13 @@ MiscMenubarDefault=FALSE
 ScrollingBar=TERMINAL_SCROLLBAR_NONE
 EOF2
 done
+for h in /home/user /root; do set_link_handler "$h/.config/mimeapps.list"; done
 chown -R 1000:1000 /home/user 2>/dev/null
 # phone storage shortcut in the file manager
 { [ -e /home/user/Phone ] || [ -L /home/user/Phone ]; } || ln -s /sdcard /home/user/Phone
 grep -q 'file:///sdcard' /home/user/.config/gtk-3.0/bookmarks 2>/dev/null \
   || echo 'file:///sdcard Phone' >> /home/user/.config/gtk-3.0/bookmarks
 
-echo "ubuntudesk-setup 7" > "$STATE/setup-complete"
+echo "ubuntudesk-setup 8" > "$STATE/setup-complete"
 step "Setup complete"
 exit 0

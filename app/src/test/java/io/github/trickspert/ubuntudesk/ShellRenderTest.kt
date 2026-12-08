@@ -32,6 +32,10 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.Duration
 import java.util.Base64
+import android.widget.FrameLayout
+import androidx.appcompat.app.AppCompatActivity
+import io.github.trickspert.ubuntudesk.web.WebBrowser
+import org.robolectric.Robolectric
 
 /**
  * Renders the real shell (menu bar, dock, Spotlight, Control Center...) over a real frame of the
@@ -187,6 +191,34 @@ class ShellRenderTest {
     @Test fun notificationCenter() {
         shell.notifications.post(Notice(2, "Terminal", "Command finished", "sudo apt upgrade completed in 2 minutes.", null, emptyList(), -1, 1))
         shell.notificationCenter.open(); save("10-notification-center")
+    }
+
+    /** The built-in browser window over the desktop (the page itself is blank under Robolectric). */
+    @Test fun browser() {
+        val ctl = Robolectric.buildActivity(AppCompatActivity::class.java)
+        ctl.get().setTheme(androidx.appcompat.R.style.Theme_AppCompat_Light_NoActionBar)
+        val act = ctl.setup().get()
+        val root = FrameLayout(act)
+        val web = WebBrowser(act, shell, root)
+        root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        val w = shell.width; val h = shell.height
+        root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, w, h)
+        shell.nativeApp = web
+        web.openUrl("https://www.wikipedia.org/")
+        web.openUrl("https://news.ycombinator.com/")
+        repeat(12) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+            root.layout(0, 0, w, h)
+        }
+        settle()
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        c.drawBitmap(frame, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), null)
+        root.draw(c)
+        shell.draw(c)
+        File(outDir, "12-browser.png").outputStream().use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun dockMenu() {

@@ -12,12 +12,29 @@ Ubuntu 24.04 LTS with a macOS 26/27-style **Liquid Glass** desktop, in two forms
 | ![Control Center](docs/screenshots/04-control-center.png) | ![Spotlight](docs/screenshots/03-spotlight.png) |
 | ![Apps](docs/screenshots/06-apps.png) | ![Mission Control](docs/screenshots/07-mission-control.png) |
 | ![Notification Center](docs/screenshots/10-notification-center.png) | ![Dark, tinted glass](docs/screenshots/05-control-center-dark-tinted.png) |
+| ![Web, the built-in browser](docs/screenshots/12-browser.png) | ![Liquid Glass shader](docs/screenshots/liquid-glass-shader.png) |
 
-These pictures are rendered by `ShellRenderTest`: the app's real shell code is drawn over a real frame of the Linux session, using app data captured from the real guest agent. They were not taken on a phone.
+These pictures are rendered by `ShellRenderTest`: the app's real shell code is drawn over a real frame of the Linux session, using app data captured from the real guest agent. They were not taken on a phone. In the Web picture the page area is blank, because the test renderer has no real WebView. The shader picture is the app's real AGSL shader, compiled and drawn by Skia (skia-python) over the wallpaper and test shapes.
 
 ## What you get (Android)
 
 The menu bar, Dock, Spotlight, Control Center and the rest are drawn by the Android app itself. They are Liquid Glass surfaces: a blurred, lens-bent copy of the desktop behind them, a tint, a sheen and a light rim, all animated with springs. Linux draws only the windows.
+
+**Real Liquid Glass (Android 13+).** On Android 13 and later, the glass is a GPU shader (AGSL, `ui/LiquidShader.kt`). It treats each surface as a lens:
+
+- Near the rim, the blurred backdrop bends inward.
+- Colours split slightly at the edge (dispersion).
+- A specular highlight follows the edge's curve, lit from the top left.
+
+Older Android versions, or a GPU driver that refuses the shader, use the previous 2D glass automatically.
+
+**Web, the built-in browser.** The compass icon in the Dock opens **Web**, a glass browser window drawn by Android. It uses the phone's own WebView, so it uses the phone's Wi-Fi or mobile data directly and doesn't depend on Linux.
+
+- **Window:** tabs, an address field that searches or opens sites, back, forward, reload, Share and New Tab. The window has traffic lights (close, minimize, zoom), can be dragged and resized, and minimizes into the Dock with an animation.
+- **Menu bar:** while Web is in front, the menu bar shows its menus: File, Edit, View, History (with recent pages and Reopen Closed Window), Bookmarks and Window.
+- **Pages:** downloads go to the phone's Download folder, which is **Phone ▸ Download** in Linux Files. File uploads, full-screen video, links to other apps and a desktop/mobile site switch work too.
+- **Crashes:** if Android kills a page's process to free memory, only that tab shows "This page stopped working", with a reload. The app keeps running.
+- **Links from Linux:** a link clicked in a Linux app (mail, documents, terminal) opens in Web. Firefox stays available in Apps.
 
 - **Menu bar:** the active app's name and its real menus (File, Edit, View…), read from the app over D-Bus. On the right are the keyboard, Wi-Fi, battery, Spotlight and Control Center buttons, and the date and time.
 - **Dock:** magnifies under the finger or mouse, bounces while an app launches, and shows dots for running apps. Long-press an icon for its windows, New Window, Keep in Dock, Hide and Quit. Auto-hide is optional.
@@ -27,18 +44,22 @@ The menu bar, Dock, Spotlight, Control Center and the rest are drawn by the Andr
 - **Control Center:** Wi-Fi, keyboard, Dark Mode, touch/trackpad, brightness, a **Liquid Glass Clear ↔ Tinted** slider (as in macOS 27), screenshot, Fit Screen, "Open Windows Full Size", auto-hide Dock, Restart, Leave, Shut Down.
 - **Notifications:** Linux apps' notifications appear as glass banners with action buttons. Tapping the clock opens Notification Center, with the calendar and history.
 - **Built-in glass keyboard** with a row of esc, tab, ctrl, alt, ⌘, arrows and paste. Modifier keys are sticky, letters show previews, and sliding on the space bar moves the cursor.
-- **Apps:** Firefox (from Mozilla's APT repository), Thunar, xfce4-terminal, Mousepad, Ristretto, Engrampa, Galculator and Task Manager. `sudo apt install …` adds more. The internet works over Wi-Fi or mobile data; Android's DNS servers are passed to Linux.
+- **Apps:** Web (built in) and Firefox (from Mozilla's APT repository).
+  - Files and tools: Thunar, xfce4-terminal, Mousepad, Ristretto, Engrampa, Galculator, Task Manager, Catfish (file search), Notes, Dictionary and Character Map.
+  - Documents and media: Atril (PDF), AbiWord, Gnumeric and Parole (video and music).
+  - Games: Mines, Sudoku, Solitaire (Aisleriot), Chess, 2048 and Quadrapassel.
+  - `sudo apt install …` adds more. The internet works over Wi-Fi or mobile data; Android's DNS servers are passed to Linux.
 - **Accounts:** you are user `user` (password `ubuntu`), with password-less sudo. Phone storage is at `/sdcard` and appears as **Phone** in Files.
 - The wallpapers and icons are original or open source. No Apple logos or wallpapers are included.
 
 ## Install (Android)
 
-1. Copy `dist/UbuntuDesk-2.1.0-debug.apk` to the phone and open it. Allow "install unknown apps".
+1. Copy `dist/UbuntuDesk-2.2.0-debug.apk` to the phone and open it. Allow "install unknown apps".
    - Play Protect may warn that the app targets an old Android version. This is deliberate: see below.
 2. Open **Ubuntu Desk** and tap **Install**.
    - It downloads Ubuntu Base (~30 MB) and the desktop (~500 MB), and needs about 2.5 GB free. Use Wi-Fi.
    - Setup takes 10–30 minutes.
-   - Updating from 1.0 runs a short upgrade step the first time you start the desktop.
+   - Updating from an older version runs a short upgrade step the first time you start the desktop. Version 2.2 uses it to install the new apps.
 3. Tap **Start desktop**.
 
 Supported: Android 8.0+ (API 26), on arm64 phones or tablets and x86_64 emulators or Chromebooks.
@@ -109,12 +130,18 @@ These were taken from the real session running in a test VM (Ubuntu 24.04, Tiger
 bash UbuntuDesk-PC-installer.sh            # asks for your password
 ```
 
-Then log out, click your name, pick **Ubuntu Desk** from the gear/session button, and log in. To remove it, run `bash UbuntuDesk-PC-installer.sh --uninstall`.
+Then log out, choose **Ubuntu Desk** in the login screen's session menu, and log in:
+
+- **Ubuntu (GDM):** click your name, then use the gear at the bottom right.
+- **Bodhi, Mint and other LightDM systems:** use the session icon or menu next to the user name or password field. To remove it, run `bash UbuntuDesk-PC-installer.sh --uninstall`.
 
 **What the installer does.**
 
 - Installs xfwm4 (window manager), picom (blur), Python GTK, Wnck and Keybinder, the app-menu module, nm-applet and a polkit agent.
-- Installs the WhiteSur theme (pinned commits) and Firefox if no browser is found.
+- Installs the WhiteSur theme (pinned commits), and a browser if none is found.
+  - The browser is Firefox from Mozilla's APT repository, after the signing key's fingerprint is checked. Ubuntu 22.04-based systems (Bodhi 7, Mint 21) would otherwise get a snap.
+  - If Mozilla's repository can't be used, it installs GNOME Web instead.
+- Tested on Ubuntu 24.04 and on Ubuntu 22.04 (the base of Bodhi 7), in a test VM.
 - Copies the session to `/usr/share/ubuntudesk-pc`, `/usr/local/bin/ubuntudesk-session` and `/usr/share/xsessions/ubuntudesk.desktop`.
 - Supports apt (Ubuntu, Mint, Pop!_OS, Debian, Zorin), dnf (Fedora), pacman (Arch, Manjaro) and zypper (openSUSE). Only apt was tested.
 

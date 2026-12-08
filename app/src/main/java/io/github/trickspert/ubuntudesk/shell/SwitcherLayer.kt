@@ -153,7 +153,7 @@ class SwitcherLayer(s: ShellView) : Layer(s) {
 
     private fun choose(c: Card) {
         chosen = c
-        s.host.agent?.cmd("activate", "xid" to c.w.xid)
+        s.activateWindow(c.w.xid)
         s.haptic(HapticFeedbackConstants.VIRTUAL_KEY)
         dismiss()
     }

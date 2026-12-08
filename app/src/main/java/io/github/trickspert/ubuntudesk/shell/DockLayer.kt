@@ -90,11 +90,12 @@ class DockLayer(s: ShellView) : Layer(s) {
         for (p in pins()) {
             when (p) {
                 "@apps" -> add(Kind.Apps, true)
-                "@browser" -> s.model.browser.takeIf { it.isNotEmpty() }?.let { if (pinnedIds.add(it)) add(Kind.App(it), true) }
+                "@browser" -> (s.nativeApp?.id ?: s.model.browser.takeIf { it.isNotEmpty() })?.let { if (pinnedIds.add(it)) add(Kind.App(it), true) }
                 else -> if ((s.model.appsById.containsKey(p) || s.model.apps.isEmpty()) && pinnedIds.add(p)) add(Kind.App(p), true)
             }
         }
-        val running = s.model.windows.map { it.app }.filter { it.isNotEmpty() && it !in pinnedIds }.distinct()
+        val running = (s.model.windows.map { it.app } + listOfNotNull(s.nativeApp?.takeIf { it.isOpen }?.id))
+            .filter { it.isNotEmpty() && it !in pinnedIds }.distinct()
         if (running.isNotEmpty()) {
             add(Kind.Divider, false)
             for (r in running) add(Kind.App(r), false)
@@ -113,7 +114,7 @@ class DockLayer(s: ShellView) : Layer(s) {
     }
 
     fun windowsChanged() {
-        val running = s.model.windows.map { it.app }.filter { it.isNotEmpty() }.toSet()
+        val running = (s.model.windows.map { it.app } + listOfNotNull(s.nativeApp?.takeIf { it.isOpen }?.id)).filter { it.isNotEmpty() }.toSet()
         val shown = items.mapNotNull { it.id }.toSet()
         if (running.any { it !in shown } || items.any { !it.pinned && it.id != null && it.id !in running }) rebuild()
     }
@@ -151,10 +152,18 @@ class DockLayer(s: ShellView) : Layer(s) {
         val anchor = RectF(it.rect)
         val list = ArrayList<MItem>()
         when (val k = it.kind) {
-            is Kind.App -> {
+            is Kind.App -> if (k.id == s.nativeApp?.id) {
+                val n = s.nativeApp!!
+                list += MItem.header(n.name)
+                list += n.dockMenu()
+                list += MItem.sep()
+                val pinned = isPinned(k.id)
+                list += MItem(if (pinned) "Remove from Dock" else "Keep in Dock") { togglePin(k.id, !pinned) }
+                if (n.isOpen) { list += MItem("Hide") { n.hide() }; list += MItem("Quit") { n.quit() } }
+            } else {
                 val wins = s.model.windowsOf(k.id)
                 list += MItem.header(s.appName(k.id))
-                for (w in wins) list += MItem(w.title.ifEmpty { s.appName(k.id) }, checked = w.active) { s.host.agent?.cmd("activate", "xid" to w.xid) }
+                for (w in wins) list += MItem(w.title.ifEmpty { s.appName(k.id) }, checked = w.active) { s.activateWindow(w.xid) }
                 if (wins.isNotEmpty()) list += MItem.sep()
                 list += MItem("New Window") { s.launch(k.id) }
                 list += MItem.sep()
@@ -175,13 +184,21 @@ class DockLayer(s: ShellView) : Layer(s) {
         s.dockMenu.open(list, anchor, above = true, owner = this)
     }
 
-    fun isPinned(id: String) = pins().contains(id) || (id == s.model.browser && pins().contains("@browser"))
+    private fun isBrowser(id: String) = id == (s.nativeApp?.id ?: s.model.browser)
+
+    fun isPinned(id: String) = pins().contains(id) || (isBrowser(id) && pins().contains("@browser"))
+
+    /** Where an app's icon sits (for window open/minimize animations). */
+    fun iconRect(id: String): RectF? = items.firstOrNull { it.id == id }?.rect?.takeIf { !it.isEmpty }?.let { RectF(it) }
+
+    /** The built-in app opened or closed: show or drop its running icon. */
+    fun nativeChanged() { rebuild() }
 
     fun setPinned(id: String, pin: Boolean) = togglePin(id, pin)
 
     private fun togglePin(id: String, pin: Boolean) {
         val cur = pins().toMutableList()
-        val key = if (id == s.model.browser && cur.contains("@browser")) "@browser" else id
+        val key = if (isBrowser(id) && cur.contains("@browser")) "@browser" else id
         if (pin) { if (!cur.contains(key)) cur.add(cur.size, key) } else cur.remove(key)
         s.host.persistDock(cur)
         rebuild()
@@ -335,7 +352,7 @@ class DockLayer(s: ShellView) : Layer(s) {
             c.restore()
             // running indicator
             val id = it.id
-            if (id != null && s.model.isRunning(id)) {
+            if (id != null && s.isRunning(id)) {
                 fill.color = if (s.theme.dark || s.backdrop.topLuminance < 0.5f) 0xE6FFFFFF.toInt() else 0xCC1D1D1F.toInt()
                 c.drawCircle(r.centerX(), slab.bottom - 3.5f * dp, 2.2f * dp, fill)
             }

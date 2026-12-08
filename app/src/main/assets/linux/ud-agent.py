@@ -1077,6 +1077,13 @@ class Agent:
             self.notifications.action(int(m['nid']), m.get('action', 'default'))
         elif cmd == 'notif_close':
             self.notifications.closed(int(m['nid']), 2)
+        elif cmd == 'open_url':
+            # a link opened inside Linux: shown in the phone's own browser (Android app)
+            url = str(m.get('url', ''))
+            if url:
+                for c in list(self.clients):
+                    if c is not client:
+                        c.send({'ev': 'open_url', 'url': url})
         elif cmd == 'ping':
             reply({'ev': 'pong'})
 
@@ -1084,8 +1091,26 @@ class Agent:
 agent_ref = None
 
 
+def open_url(urls):
+    """`ud-agent.py --open-url URL`: hands links to the running agent (the default link handler)."""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        s.connect(SOCK)
+        for u in urls:
+            if u and '://' not in u and os.path.exists(u):
+                u = 'file://' + os.path.abspath(u)
+            s.sendall((json.dumps({'cmd': 'open_url', 'url': u}) + '\n').encode())
+        s.close()
+        return 0
+    except OSError as e:
+        sys.stderr.write('ud-agent: cannot reach the agent: %s\n' % e)
+        return 1
+
+
 def main():
     global agent_ref
+    if len(sys.argv) > 1 and sys.argv[1] == '--open-url':
+        sys.exit(open_url(sys.argv[2:]))
     Gtk.init(sys.argv)
     agent_ref = Agent()
     Gtk.main()

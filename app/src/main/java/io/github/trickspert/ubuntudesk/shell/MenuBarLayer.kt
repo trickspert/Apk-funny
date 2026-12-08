@@ -145,13 +145,20 @@ class MenuBarLayer(s: ShellView) : Layer(s) {
         if (all.isNotEmpty()) {
             items += MItem.sep()
             for (x in all.take(10)) items += MItem(x.title.ifEmpty { s.appName(x.app) }, checked = x.active,
-                icon = s.iconFor(x.app)) { s.host.agent?.cmd("activate", "xid" to x.xid) }
+                icon = s.iconFor(x.app)) { s.activateWindow(x.xid) }
         }
         return items
     }
 
     private fun rebuildTitles() {
         byId.clear()
+        val na = s.nativeApp
+        if (na != null && na.focused) {
+            titles = listOf(Title("", false, true) { systemMenu() }) +
+                na.menus().mapIndexed { i, (label, build) -> Title(label, i == 0, false, build) }
+            s.invalidate()
+            return
+        }
         val xid = s.model.menuXid
         val app = s.model.menu.filter { it.visible && !it.separator && it.label.isNotEmpty() }
         val list = arrayListOf(

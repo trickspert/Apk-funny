@@ -48,6 +48,8 @@ import io.github.trickspert.ubuntudesk.shell.ShellHost
 import io.github.trickspert.ubuntudesk.shell.ShellView
 import io.github.trickspert.ubuntudesk.shell.StatusLayer
 import io.github.trickspert.ubuntudesk.vnc.RfbClient
+import io.github.trickspert.ubuntudesk.web.WebBrowser
+import android.view.MotionEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -65,6 +67,8 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
     private lateinit var env: LinuxEnv
     private lateinit var desktop: DesktopView
     private lateinit var shell: ShellView
+    /** The built-in browser (null if the phone has no working WebView). */
+    private var web: WebBrowser? = null
     private var connecting = false
     private var lastClipboard: String? = null
     override var agent: AgentClient? = null; private set
@@ -90,9 +94,21 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
 
         desktop = DesktopView(this)
         shell = ShellView(this, this)
-        val root = FrameLayout(this)
+        // a touch outside the browser window (and not on the shell) gives the focus back to Linux
+        val root = object : FrameLayout(this) {
+            override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+                if (ev.actionMasked == MotionEvent.ACTION_DOWN) web?.let { w ->
+                    if (!shell.overShell(ev.x, ev.y)) w.setFocus(w.claims(ev.x, ev.y))
+                }
+                return super.dispatchTouchEvent(ev)
+            }
+        }
         root.addView(desktop, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        web = try { WebBrowser(this, shell, root) } catch (e: Throwable) { android.util.Log.w("Desktop", "no WebView", e); null }
+        web?.linuxRoot = env.rootfs
+        web?.let { root.addView(it, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)) }
         root.addView(shell, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        shell.nativeApp = web
         setContentView(root)
         hideSystemBars()
 
@@ -109,6 +125,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
             if (ime != imeHeight) {
                 imeHeight = ime
                 if (!prefs.builtInKeyboard) desktop.setKeyboardInset(ime)
+                web?.setImeInset(ime)
                 shell.invalidate()
             }
             insets
@@ -249,6 +266,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
         val top = ceil(shell.menuBarHeight * k).toInt()
         val bottom = ceil(shell.dockReserve * k).toInt()
         agent?.cmd("margins", "top" to top, "bottom" to bottom)
+        web?.shellLayoutChanged()
     }
 
     // ------------------------------------------------------------------ DesktopView.Callbacks
@@ -296,11 +314,13 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
         shell.backdrop.set(light, heavy, toScreenLight, toScreenHeavy)
         shell.backdrop.topLuminance = topLuminance
         shell.invalidate()
+        web?.glassChanged()
     }
 
     override fun onTransformChanged(toScreenLight: Matrix, toScreenHeavy: Matrix) {
         shell.backdrop.remap(toScreenLight, toScreenHeavy)
         shell.invalidate()
+        web?.glassChanged()
     }
 
     override fun isTitleBar(fbX: Int, fbY: Int): Boolean {
@@ -327,6 +347,11 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
 
     override fun toggleKeyboard(show: Boolean?) {
         val want = show ?: !keyboardVisible
+        web?.takeIf { it.focused }?.let { w ->
+            if (want) w.showKeyboard()
+            else (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(w.windowToken, 0)
+            return
+        }
         if (prefs.builtInKeyboard) { shell.keyboard.show(want); shell.invalidate(); return }
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         val target = if (shell.wantsText) shell else desktop
@@ -340,6 +365,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
     override fun setDark(dark: Boolean) {
         prefs.appearance = if (dark) "Dark" else "Light"
         shell.theme.dark = dark
+        web?.glassChanged()
         agent?.cmd("appearance", "mode" to prefs.appearance)
         if (!desktop.hasFramebuffer) loadWallpaper()
         shell.invalidate()
@@ -505,6 +531,8 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
         if (event.action == KeyEvent.ACTION_DOWN && event.keyCode == KeyEvent.KEYCODE_ESCAPE && shell.anyModal) {
             shell.closeAll(); swallowUp = event.keyCode; return true
         }
+        // the browser has the focus: keys go to the page (and its shortcuts), not to Linux
+        web?.takeIf { it.focused }?.let { w -> if (w.handleKey(event)) return true; return super.dispatchKeyEvent(event) }
         if (desktop.client != null && desktop.handleKey(event)) return true
         return super.dispatchKeyEvent(event)
     }
@@ -513,6 +541,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
         when {
             prefs.builtInKeyboard && shell.keyboard.shown -> shell.keyboard.show(false)
             shell.anyModal -> shell.closeAll()
+            web?.onBack() == true -> {}
             System.currentTimeMillis() - lastBack < 2000 -> finish()
             else -> { lastBack = System.currentTimeMillis(); shell.showToast("Press Back again to leave the desktop (it keeps running)") }
         }
@@ -534,6 +563,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
     }
 
     override fun onPause() {
+        web?.onPause()
         Dex.captureSystemKeys(this, false)
         desktop.releaseAll()
         super.onPause()
@@ -542,6 +572,7 @@ class DesktopActivity : AppCompatActivity(), DesktopView.Callbacks, ShellHost {
     override fun onDestroy() {
         desktop.client?.let { c -> desktop.client = null; c.close() }
         agent?.stop(); agent = null
+        web?.destroyAll(); web = null
         try { unregisterReceiver(batteryReceiver) } catch (_: Exception) {}
         netCallback?.let { try { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } catch (_: Exception) {} }
         super.onDestroy()

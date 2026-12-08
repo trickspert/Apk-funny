@@ -112,6 +112,10 @@ class ShellView(context: Context, val host: ShellHost) : View(context), AgentLis
     val backdrop = Backdrop()
     val glass: GlassPainter
     val model = ShellModel()
+    /** The built-in browser (null in tests and if WebView is missing). */
+    var nativeApp: NativeApp? = null
+        set(v) { field = v; onApps(agentApps); dock.rebuild() }
+    private var agentApps: List<AppEntry> = emptyList()
 
     val ripple: RippleLayer
     val dock: DockLayer
@@ -215,7 +219,7 @@ class ShellView(context: Context, val host: ShellHost) : View(context), AgentLis
     private var hoveringDock = false
 
     /** Over shell UI the Android arrow shows (the X cursor is only drawn on the desktop). */
-    private fun overShell(x: Float, y: Float) = anyModal || layers.any { it.visible && !it.modal && it !== ripple && it.hit(x, y) }
+    fun overShell(x: Float, y: Float) = anyModal || layers.any { it.visible && !it.modal && it !== ripple && it.hit(x, y) }
 
     override fun onHoverEvent(e: MotionEvent): Boolean {
         val inDock = dock.hit(e.x, e.y) && e.actionMasked != MotionEvent.ACTION_HOVER_EXIT
@@ -261,18 +265,36 @@ class ShellView(context: Context, val host: ShellHost) : View(context), AgentLis
     // ------------------------------------------------------------------ actions used by several layers
 
     fun launch(appId: String) {
+        nativeApp?.let { n -> if (appId == n.id) { n.activate(); return }; n.yieldToLinux() }
         val a = host.agent ?: return
         a.cmd("launch", "app" to appId)
         dock.bounce(appId)
     }
 
-    fun openUri(uri: String) { host.agent?.cmd("launch", "uri" to uri) }
+    fun openUri(uri: String) {
+        val n = nativeApp
+        if (n != null && (uri.startsWith("http://") || uri.startsWith("https://"))) { n.openUrl(uri); return }
+        host.agent?.cmd("launch", "uri" to uri)
+    }
+
+    /** Brings a Linux window forward (the built-in browser steps aside). */
+    fun activateWindow(xid: Long) {
+        nativeApp?.yieldToLinux()
+        host.agent?.cmd("activate", "xid" to xid)
+    }
+
+    /** The built-in app gained or lost the focus. */
+    fun nativeFocusChanged() { menuBar.activeChanged(); invalidate() }
+
+    fun isRunning(appId: String): Boolean = nativeApp?.takeIf { it.id == appId }?.isOpen ?: model.isRunning(appId)
 
     fun activateApp(appId: String) {
+        nativeApp?.let { n -> if (appId == n.id) { n.activate(); return } }
         val wins = model.windowsOf(appId)
         if (wins.isEmpty()) { launch(appId); return }
         val active = wins.firstOrNull { it.active && !it.minimized }
         val target = if (active != null && wins.size > 1) wins.last() else (active ?: wins.first())
+        nativeApp?.yieldToLinux()
         if (active != null && wins.size == 1) return
         host.agent?.cmd("activate", "xid" to target.xid)
     }
@@ -307,7 +329,11 @@ class ShellView(context: Context, val host: ShellHost) : View(context), AgentLis
     override fun onAgentLost() { model.agentUp = false; invalidate() }
 
     override fun onApps(apps: List<AppEntry>) {
-        model.apps = apps; model.appsById = apps.associateBy { it.id }
+        agentApps = apps
+        val n = nativeApp
+        val all = if (n == null) apps else listOf(AppEntry(n.id, n.name, "Web Browser", "Network;WebBrowser;",
+            listOf("browser", "internet", "web", "safari", "chrome", "google", "www"), n.icon)) + apps
+        model.apps = all; model.appsById = all.associateBy { it.id }
         dock.rebuild(); launchpad.appsChanged(); invalidate()
     }
 
@@ -342,4 +368,9 @@ class ShellView(context: Context, val host: ShellHost) : View(context), AgentLis
     override fun onNotify(n: Notice) { notifications.post(n); invalidate() }
 
     override fun onNotifyClosed(nid: Long) { notifications.closed(nid); invalidate() }
+
+    override fun onOpenUrl(url: String) {
+        val n = nativeApp
+        if (n != null) n.openUrl(url) else host.agent?.cmd("launch", "uri" to url)
+    }
 }

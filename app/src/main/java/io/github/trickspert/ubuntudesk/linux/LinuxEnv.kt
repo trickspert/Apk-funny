@@ -58,7 +58,7 @@ class LinuxEnv(val context: Context) {
 
     companion object {
         /** setup-desktop.sh version this app needs (see the marker it writes at the end). */
-        const val SETUP_VERSION = 7
+        const val SETUP_VERSION = 8
         const val GUEST_SOCK_DIR = "/tmp/.ud"
     }
 }
